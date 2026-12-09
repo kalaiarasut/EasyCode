@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { supabase } from "@/lib/supabaseClient";
 import { GeneratedProblem } from "@/types/generatedProblem";
+import { getFallbackModelChain, isQuotaOrOverloadError } from "@/utils/modelCatalog";
+import { buildProblemGenerationPrompt, normalizeProblemSuite } from "@/utils/problemGeneratorUtils";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -47,16 +49,14 @@ async function resolveWorkingGeminiModel(
     }
 
     const priorityList = [
-      "gemini-2.0-flash",
-      "gemini-2.0-flash-exp",
-      "gemini-1.5-flash",
-      "gemini-1.5-flash-latest",
-      "gemini-1.5-pro",
-      "gemini-1.5-pro-latest",
-      "gemini-2.0-flash-thinking-exp-01-21",
-      "gemini-2.0-flash-thinking-exp",
-      "gemini-2.0-pro-exp-02-05",
-      "gemini-pro",
+      "gemini-3.7-flash",
+      "gemini-3.5-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-4-hydrogen",
+      "gemini-flash-latest",
+      "gemini-flash-lite-latest",
     ];
 
     for (const p of priorityList) {
@@ -249,7 +249,7 @@ export async function POST(req: NextRequest) {
       difficulty = "Medium",
       topic = "Algorithms",
       focus = "Generate Problem",
-      model = "gemini-3.6-flash",
+      model = "qwen/qwen3.8-27b",
       customInstructions = "",
       customKeys = {},
       memories = []
@@ -266,7 +266,15 @@ export async function POST(req: NextRequest) {
       ? `\nUser Learning Context & Background:\n` + memories.map((m: any) => `- [${m.category || 'Context'}]: ${m.content}`).join('\n')
       : "";
 
-    const systemPrompt = SYSTEM_PROMPT_TEMPLATE(difficulty, topic, focus, model, customInstructions, memoryContext) + `\nUser Prompt Request:\n"${prompt}"`;
+    const { systemPrompt } = buildProblemGenerationPrompt({
+      prompt,
+      difficulty,
+      topic,
+      focus,
+      model,
+      customInstructions,
+      memoryContext,
+    });
 
     const stream = new ReadableStream({
       async start(controller) {
@@ -279,6 +287,7 @@ export async function POST(req: NextRequest) {
 
           let rawResponseText = "";
 
+          try {
           // 1. Google Gemini Provider
           if (model.startsWith("gemini")) {
             const apiKey = customKeys.gemini || process.env.GEMINI_API_KEY;
@@ -368,10 +377,21 @@ export async function POST(req: NextRequest) {
             let apiKey = customKeys.openai || process.env.OPENAI_API_KEY;
             let targetModel = model;
 
-            if (model.startsWith("groq")) {
+            if (
+              model.startsWith("groq") ||
+              model.startsWith("qwen/") ||
+              model.startsWith("openai/gpt-oss") ||
+              model.startsWith("allam-")
+            ) {
               endpoint = "https://api.groq.com/openai/v1/chat/completions";
               apiKey = customKeys.groq || process.env.GROQ_API_KEY;
-              targetModel = model.includes("r1") ? "deepseek-r1-distill-llama-70b" : "llama-3.3-70b-versatile";
+              targetModel =
+                model.startsWith("qwen/") ||
+                model.startsWith("openai/gpt-oss") ||
+                model.startsWith("allam-") ||
+                model.startsWith("groq/")
+                  ? model
+                  : "qwen/qwen3.8-27b";
             } else if (model.startsWith("deepseek")) {
               endpoint = "https://api.deepseek.com/chat/completions";
               apiKey = customKeys.deepseek || process.env.DEEPSEEK_API_KEY;
@@ -410,6 +430,65 @@ export async function POST(req: NextRequest) {
             const data = await res.json();
             rawResponseText = data.choices?.[0]?.message?.content || "";
           }
+          } catch (primaryErr: any) {
+            const { isQuotaError } = isQuotaOrOverloadError(primaryErr);
+            if (!isQuotaError) throw primaryErr;
+            rawResponseText = "";
+          }
+
+          // Automatic fallback if primary model failed (e.g. 429 quota or 503 overload)
+          if (!rawResponseText.trim()) {
+            const hasGeminiKey = Boolean((customKeys.gemini || process.env.GEMINI_API_KEY || "").trim().length > 5);
+            const hasGroqKey = Boolean((customKeys.groq || process.env.GROQ_API_KEY || "").trim().length > 5);
+            const fallbacks = getFallbackModelChain(model, hasGeminiKey, hasGroqKey);
+            for (const fbModel of fallbacks) {
+              if (rawResponseText.trim()) break;
+              try {
+                if (fbModel.startsWith("gemini") || fbModel.startsWith("gemma")) {
+                  const apiKey = customKeys.gemini || process.env.GEMINI_API_KEY;
+                  if (apiKey) {
+                    const restRes = await fetch(
+                      `https://generativelanguage.googleapis.com/v1beta/models/${fbModel}:generateContent?key=${apiKey}`,
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: systemPrompt }] }] }),
+                      }
+                    );
+                    if (restRes.ok) {
+                      const data = await restRes.json();
+                      rawResponseText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                    }
+                  }
+                } else if (
+                  fbModel.startsWith("groq") ||
+                  fbModel.startsWith("qwen/") ||
+                  fbModel.startsWith("openai/gpt-oss") ||
+                  fbModel.startsWith("allam-")
+                ) {
+                  const apiKey = customKeys.groq || process.env.GROQ_API_KEY;
+                  if (apiKey) {
+                    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+                      body: JSON.stringify({
+                        model: fbModel,
+                        messages: [{ role: "user", content: systemPrompt }],
+                        response_format: { type: "json_object" }
+                      })
+                    });
+                    if (res.ok) {
+                      const data = await res.json();
+                      rawResponseText = data.choices?.[0]?.message?.content || "";
+                    }
+                  }
+                }
+                if (rawResponseText.trim()) {
+                  sendEvent({ type: "chunk", content: rawResponseText });
+                }
+              } catch {}
+            }
+          }
 
           // Parse and normalize the generated problem
           const cleanedJson = cleanJsonString(rawResponseText);
@@ -428,21 +507,24 @@ export async function POST(req: NextRequest) {
             }
           }
 
-          const structuredProblem = normalizeGeneratedProblem(parsedProblemJson, difficulty, topic);
+          const normalizedProblems = normalizeProblemSuite(parsedProblemJson, difficulty, topic);
+          const structuredProblem = normalizedProblems[0] || normalizeGeneratedProblem(parsedProblemJson, difficulty, topic);
 
           // Save to Supabase problems table if available
           try {
-            await supabase.from("problems").insert({
-              title: structuredProblem.title,
-              level: structuredProblem.level,
-              description: structuredProblem.description,
-              examples: JSON.stringify(structuredProblem.examples),
-              constraints: structuredProblem.constraints.join("\n"),
-              test_cases: structuredProblem.testCases.visible,
-              code_templates: structuredProblem.starterCode,
-              topics: structuredProblem.topics,
-              companies: structuredProblem.companies || ["Google", "Meta", "Amazon"],
-            });
+            await supabase.from("problems").insert(
+              (normalizedProblems.length > 0 ? normalizedProblems : [structuredProblem]).map((prob) => ({
+                title: prob.title,
+                level: prob.level,
+                description: prob.description,
+                examples: JSON.stringify(prob.examples),
+                constraints: prob.constraints.join("\n"),
+                test_cases: prob.testCases.visible,
+                code_templates: prob.starterCode,
+                topics: prob.topics,
+                companies: prob.companies || ["Google", "Meta", "Amazon"],
+              }))
+            );
           } catch (dbErr) {
             console.warn("Supabase background persistence note:", dbErr);
           }
@@ -451,6 +533,7 @@ export async function POST(req: NextRequest) {
           sendEvent({
             type: "complete",
             problem: structuredProblem,
+            problems: normalizedProblems.length > 0 ? normalizedProblems : [structuredProblem],
             progress: 100
           });
 

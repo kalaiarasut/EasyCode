@@ -1,12 +1,15 @@
 "use client";
 import React from 'react';
-import { BookText, BookOpen, FlaskConical, History, Maximize2, ChevronLeft, Sparkles, X } from 'lucide-react';
+import { BookText, BookOpen, FlaskConical, History, Maximize2, ChevronLeft, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 
 interface ProblemPageNavigationProps {
   currentTab: string;
   setCurrentTab: React.Dispatch<React.SetStateAction<string>>;
   isAskAiOpen?: boolean;
   onCloseAskAi?: () => void;
+  hasBuilderHud?: boolean;
+  showBuilderHud?: boolean;
+  onToggleBuilderHud?: () => void;
 }
 
 export default function ProblemPageNavigation({
@@ -14,6 +17,9 @@ export default function ProblemPageNavigation({
   setCurrentTab,
   isAskAiOpen = false,
   onCloseAskAi,
+  hasBuilderHud = false,
+  showBuilderHud = false,
+  onToggleBuilderHud,
 }: ProblemPageNavigationProps) {
   const [isAiActive, setIsAiActive] = React.useState<boolean>(false);
 
@@ -151,20 +157,37 @@ export default function ProblemPageNavigation({
         })}
       </div>
 
-      {/* Right: Maximize & Fold/Collapse Options on Hover */}
-      <div className="flex items-center gap-1 text-neutral-400 opacity-0 group-hover:opacity-100 transition-opacity pr-1">
-        <button
-          className="p-1 rounded hover:bg-neutral-200/60 dark:hover:bg-neutral-800 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors cursor-pointer"
-          title="Maximize tabset"
-        >
-          <Maximize2 className="w-3.5 h-3.5" />
-        </button>
-        <button
-          className="p-1 rounded hover:bg-neutral-200/60 dark:hover:bg-neutral-800 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors cursor-pointer"
-          title="Collapse tabset"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" />
-        </button>
+      {/* Right: Optional Builder HUD Toggle + Maximize & Collapse Options */}
+      <div className="flex items-center gap-1 pr-1">
+        {hasBuilderHud && onToggleBuilderHud && (
+          <button
+            type="button"
+            onClick={onToggleBuilderHud}
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer mr-1 ${
+              showBuilderHud
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-200/60 dark:hover:bg-neutral-800'
+            }`}
+            title={showBuilderHud ? "Hide builder toolbar (Visual / MD / JSON / Solve)" : "Show builder toolbar (Visual / MD / JSON / Solve)"}
+          >
+            <SlidersHorizontal className="w-3 h-3" />
+            <span>Tools</span>
+          </button>
+        )}
+        <div className="flex items-center gap-1 text-neutral-400 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button
+            className="p-1 rounded hover:bg-neutral-200/60 dark:hover:bg-neutral-800 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors cursor-pointer"
+            title="Maximize tabset"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            className="p-1 rounded hover:bg-neutral-200/60 dark:hover:bg-neutral-800 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors cursor-pointer"
+            title="Collapse tabset"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -142,11 +142,11 @@ ${problem.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}
 
               <button
                 onClick={onSkipToEnd}
-                className="px-1.5 py-0.5 rounded text-[10px] font-mono text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-colors flex items-center gap-0.5"
-                title="Instant finish"
+                className="px-2 py-0.5 ml-0.5 rounded text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition-colors flex items-center gap-1 cursor-pointer"
+                title="Skip animation and show full problem"
               >
-                <FastForward className="w-2.5 h-2.5" />
-                <span>Skip</span>
+                <FastForward className="w-3 h-3" />
+                <span>Skip Animation</span>
               </button>
             </div>
           )}

@@ -48,6 +48,7 @@ import { computeLineDiff, DiffResult } from "@/utils/diffHelper";
 import { ALL_VISUAL_ENGINES, VisualEngineItem } from "@/utils/mediaGenerator";
 import { cleanModelName } from "@/utils/cleanModelName";
 import { getAllModelsForProvider, getEnabledModelIds } from "@/utils/customModelRegistry";
+import { sortGeminiModels, sortGroqModels, buildDynamicModelMeta } from "@/utils/modelCatalog";
 import AudioRecordingVisualizer from "@/components/common/AudioRecordingVisualizer";
 import AiMediaCard from "@/components/common/AiMediaCard";
 import MermaidFlowchartViewer from "@/components/common/MermaidFlowchartViewer";
@@ -91,12 +92,18 @@ interface ChatMessage {
 }
 
 const ALL_POSSIBLE_MODELS: ModelItem[] = [
-  // 1. Google DeepMind
-  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", provider: "Google", badge: "Flagship", requiredKey: "gemini", category: "Frontier" },
-  { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash", provider: "Google", badge: "Speed", requiredKey: "gemini", category: "Speed" },
-  { id: "gemini-flash-latest", name: "Gemini Flash Latest", provider: "Google", badge: "Fast", requiredKey: "gemini", category: "Speed" },
+  // 1. Google DeepMind (Ranked: 3.7 Flash, 3.5 Flash, 3.5 Flash Lite at top)
   { id: "gemini-3.7-flash", name: "Gemini 3.7 Flash", provider: "Google", badge: "Hybrid CoT", requiredKey: "gemini", category: "Reasoning" },
-  { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", provider: "Google", badge: "2M Context", requiredKey: "gemini", category: "Frontier" },
+  { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash", provider: "Google", badge: "Fast", requiredKey: "gemini", category: "Speed" },
+  { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", provider: "Google", badge: "Ultra Lite", requiredKey: "gemini", category: "Speed" },
+  { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "Google", badge: "Latest Flash", requiredKey: "gemini", category: "Frontier" },
+  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", provider: "Google", badge: "Flagship", requiredKey: "gemini", category: "Frontier" },
+
+  // 2. Groq (Ranked: Qwen latest 1st, then the rest)
+  { id: "qwen/qwen3.8-27b", name: "Qwen 3.8 27B", provider: "Groq", badge: "Latest Qwen", requiredKey: "groq", category: "Reasoning" },
+  { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B", provider: "Groq", badge: "Flagship", requiredKey: "groq", category: "Frontier" },
+  { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B", provider: "Groq", badge: "Fast", requiredKey: "groq", category: "Speed" },
+  { id: "allam-2-7b", name: "Allam 2 7B", provider: "Groq", badge: "Multilingual", requiredKey: "groq", category: "Speed" },
 
   // 2. Anthropic
   { id: "claude-3.7-sonnet", name: "Claude 3.7 Sonnet", provider: "Anthropic", badge: "Coding SOTA", requiredKey: "anthropic", category: "Coding" },
@@ -115,14 +122,6 @@ const ALL_POSSIBLE_MODELS: ModelItem[] = [
   { id: "deepseek-r1", name: "DeepSeek R1", provider: "DeepSeek", badge: "Reasoning SOTA", requiredKey: "deepseek", category: "Reasoning" },
   { id: "deepseek-v3", name: "DeepSeek V3", provider: "DeepSeek", badge: "671B MoE", requiredKey: "deepseek", category: "Coding" },
   { id: "deepseek-coder-v2", name: "DeepSeek Coder V2", provider: "DeepSeek", badge: "Code", requiredKey: "deepseek", category: "Coding" },
-
-  // 5. Groq
-  { id: "groq/compound", name: "Groq Compound (MoE)", provider: "Groq", badge: "Ultra Fast", requiredKey: "groq", category: "Speed" },
-  { id: "groq/compound-mini", name: "Groq Compound Mini", provider: "Groq", badge: "Instant", requiredKey: "groq", category: "Speed" },
-  { id: "qwen/qwen3.6-27b", name: "Qwen 3.6 27B", provider: "Groq", badge: "Deep CoT", requiredKey: "groq", category: "Reasoning" },
-  { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B", provider: "Groq", badge: "Flagship", requiredKey: "groq", category: "Frontier" },
-  { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B", provider: "Groq", badge: "Fast", requiredKey: "groq", category: "Speed" },
-  { id: "allam-2-7b", name: "Allam 2 7B", provider: "Groq", badge: "Multilingual", requiredKey: "groq", category: "Speed" },
 
   // 6. Moonshot AI (Kimi)
   { id: "kimi-latest", name: "Kimi Latest", provider: "Moonshot AI", badge: "128k Context", requiredKey: "kimi", category: "Reasoning" },
@@ -188,9 +187,9 @@ export default function ProblemPageAiTab({
 }: ProblemPageAiTabProps) {
   const [selectedModel, setSelectedModel] = useState<string>(() => {
     try {
-      return typeof window !== "undefined" ? localStorage.getItem("easycode_last_active_model") || "auto" : "auto";
+      return typeof window !== "undefined" ? localStorage.getItem("easycode_last_active_model") || "qwen/qwen3.8-27b" : "qwen/qwen3.8-27b";
     } catch (e) {
-      return "auto";
+      return "qwen/qwen3.8-27b";
     }
   });
 
@@ -222,21 +221,35 @@ export default function ProblemPageAiTab({
   const [visualEngineSearch, setVisualEngineSearch] = useState<string>("");
   const visualEngineDropdownRef = useRef<HTMLDivElement>(null);
 
+  const [verifiedModelsByProvider, setVerifiedModelsByProvider] = useState<Record<string, string[]>>({});
+
   const currentVisualEngineMeta = useMemo(() => {
     return ALL_VISUAL_ENGINES.find((e) => e.id === selectedVisualEngine) || ALL_VISUAL_ENGINES[0];
   }, [selectedVisualEngine]);
 
+  const availableVisualEngines = useMemo(() => {
+    return ALL_VISUAL_ENGINES.filter((eng) => {
+      const customVal = apiKeys[eng.requiredKey];
+      const hasCustom = Boolean(customVal && typeof customVal === "string" && customVal.trim().length > 5);
+      const isHosted = Boolean(serverHostedKeys[eng.requiredKey]);
+      if (eng.requiredKey === "huggingface" && !hasCustom && verifiedModelsByProvider.huggingface?.length === 0) {
+        return false;
+      }
+      return hasCustom || isHosted || eng.requiredKey === "pollinations";
+    });
+  }, [apiKeys, serverHostedKeys, verifiedModelsByProvider]);
+
   const filteredVisualEngines = useMemo(() => {
-    if (!visualEngineSearch.trim()) return ALL_VISUAL_ENGINES;
+    if (!visualEngineSearch.trim()) return availableVisualEngines;
     const q = visualEngineSearch.toLowerCase();
-    return ALL_VISUAL_ENGINES.filter(
+    return availableVisualEngines.filter(
       (e) =>
         e.name.toLowerCase().includes(q) ||
         e.id.toLowerCase().includes(q) ||
         e.provider.toLowerCase().includes(q) ||
         e.badge.toLowerCase().includes(q)
     );
-  }, [visualEngineSearch]);
+  }, [availableVisualEngines, visualEngineSearch]);
 
   useEffect(() => {
     fetch("/api/user/keys")
@@ -369,25 +382,21 @@ export default function ProblemPageAiTab({
     };
   }, [isSubmitting, thinkingCluster]);
 
-  const [verifiedModelsByProvider, setVerifiedModelsByProvider] = useState<Record<string, string[]>>({});
-
-  // Verify models dynamically against provider APIs
+  // Verify models dynamically against provider APIs (including server-hosted keys)
   useEffect(() => {
-    if (Object.keys(apiKeys).length > 0) {
-      fetch("/api/models/available", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customKeys: apiKeys }),
+    fetch("/api/models/available", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customKeys: apiKeys }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success && data.availableByProvider) {
+          setVerifiedModelsByProvider(data.availableByProvider);
+        }
       })
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.success && data.availableByProvider) {
-            setVerifiedModelsByProvider(data.availableByProvider);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [apiKeys]);
+      .catch(() => {});
+  }, [apiKeys, serverHostedKeys]);
 
   // Floating Ask AI on Text Selection (Strictly inside chat viewport, NEVER in Settings or Inputs)
   useEffect(() => {
@@ -462,9 +471,8 @@ export default function ProblemPageAiTab({
     if (verifiedModelsByProvider[model.requiredKey]) {
       const activeList = verifiedModelsByProvider[model.requiredKey];
       if (activeList.length === 0) return false;
-      if (model.requiredKey === "gemini") {
-        const cleanId = model.id.replace("-exp", "").replace("-latest", "");
-        return activeList.some((m) => m.includes(cleanId) || cleanId.includes(m) || m.includes("gemini"));
+      if (model.requiredKey === "gemini" || model.requiredKey === "groq") {
+        return activeList.includes(model.id);
       }
     }
 
@@ -481,8 +489,41 @@ export default function ProblemPageAiTab({
 
   // Filter ONLY available models with valid saved keys that haven't hit rate limits
   const availableModels = useMemo(() => {
+    const hasProviderKey = (providerKey: string) => {
+      const keyVal = apiKeys[providerKey];
+      return Boolean((keyVal && typeof keyVal === "string" && keyVal.trim().length > 5) || serverHostedKeys[providerKey]);
+    };
+
+    let geminiModels: ModelItem[] = [];
+    if (hasProviderKey("gemini")) {
+      const verifiedGemini = verifiedModelsByProvider.gemini;
+      if (Array.isArray(verifiedGemini)) {
+        geminiModels = sortGeminiModels(verifiedGemini)
+          .filter((id) => !rateLimitedModels.has(id))
+          .map((id) => buildDynamicModelMeta("gemini", id));
+      } else {
+        geminiModels = ALL_POSSIBLE_MODELS.filter((m) => m.requiredKey === "gemini" && !rateLimitedModels.has(m.id));
+      }
+    }
+
+    let groqModels: ModelItem[] = [];
+    if (hasProviderKey("groq")) {
+      const verifiedGroq = verifiedModelsByProvider.groq;
+      if (Array.isArray(verifiedGroq)) {
+        groqModels = sortGroqModels(verifiedGroq)
+          .filter((id) => !rateLimitedModels.has(id))
+          .map((id) => buildDynamicModelMeta("groq", id));
+      } else {
+        groqModels = ALL_POSSIBLE_MODELS.filter((m) => m.requiredKey === "groq" && !rateLimitedModels.has(m.id));
+      }
+    }
+
     const standardModels = ALL_POSSIBLE_MODELS.filter(
-      (m) => m.requiredKey !== "cloudflare" && m.requiredKey !== "huggingface"
+      (m) =>
+        m.requiredKey !== "gemini" &&
+        m.requiredKey !== "groq" &&
+        m.requiredKey !== "cloudflare" &&
+        m.requiredKey !== "huggingface"
     ).filter((m) => isModelValidAndAvailable(m));
 
     const cfEnabledIds = getEnabledModelIds("cloudflare");
@@ -511,7 +552,7 @@ export default function ProblemPageAiTab({
       }))
       .filter((m) => isModelValidAndAvailable(m));
 
-    return [...standardModels, ...cfModels, ...hfModels];
+    return [...geminiModels, ...groqModels, ...standardModels, ...cfModels, ...hfModels];
   }, [apiKeys, serverHostedKeys, rateLimitedModels, verifiedModelsByProvider, modelsVersion]);
 
   // Close model dropdowns on outside click
@@ -568,9 +609,11 @@ export default function ProblemPageAiTab({
 
   const currentModelMeta = useMemo(() => {
     if (selectedModel === "auto") return { name: "Auto", provider: "Platform", id: "auto" };
-    const found = ALL_POSSIBLE_MODELS.find((m) => m.id === selectedModel);
+    const found =
+      availableModels.find((m) => m.id === selectedModel) ||
+      ALL_POSSIBLE_MODELS.find((m) => m.id === selectedModel);
     return found || { name: "Auto", provider: "Platform", id: "auto" };
-  }, [selectedModel]);
+  }, [selectedModel, availableModels]);
 
   const getFileIcon = (fileName: string) => {
     const ext = fileName.split(".").pop()?.toLowerCase();
@@ -743,7 +786,20 @@ export default function ProblemPageAiTab({
         throw new Error("Failed to connect to AI engine");
       }
 
-      if (response.body) {
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const json = await response.json();
+        setChats((prev) => {
+          const newChats = [...prev];
+          const target = newChats.find((c) => c.id === messageId);
+          if (target) {
+            target.output = json?.output || "";
+            target.modelUsed = json?.modelUsed || currentModelMeta.name;
+            target.isStreaming = false;
+          }
+          return [...newChats];
+        });
+      } else if (response.body) {
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
@@ -769,6 +825,17 @@ export default function ProblemPageAiTab({
                   window.dispatchEvent(new CustomEvent("easycode-agent-status-change", {
                     detail: { isGenerating: true, verb: event.verb, isAgentMode },
                   }));
+                } else if (event.type === "fallback") {
+                  if (event.rateLimitedModel) {
+                    setRateLimitedModels((prev) => new Set([...prev, event.rateLimitedModel]));
+                  }
+                  if (event.toModel) {
+                    setSelectedModel(event.toModel);
+                    try {
+                      localStorage.setItem("easycode_last_active_model", event.toModel);
+                    } catch (e) {}
+                    toast.info(`${event.fromModel || "Model"} hit quota limit — switched to ${cleanModelName(event.toModelName || event.toModel)}`);
+                  }
                 } else if (event.type === "chunk" && event.text) {
                   accumulatedText += event.text;
                   setChats((prev) => {
@@ -781,6 +848,12 @@ export default function ProblemPageAiTab({
                   });
                 } else if (event.type === "done") {
                   const finalOutput = event.output || accumulatedText;
+                  if (event.fallbackFrom && event.actualModelId) {
+                    setSelectedModel(event.actualModelId);
+                    try {
+                      localStorage.setItem("easycode_last_active_model", event.actualModelId);
+                    } catch (e) {}
+                  }
                   setChats((prev) => {
                     const newChats = [...prev];
                     const target = newChats.find((c) => c.id === messageId);
@@ -1628,6 +1701,9 @@ export default function ProblemPageAiTab({
 
                   {filteredModels.map((m) => {
                     const isSelected = m.id === selectedModel;
+                    const isHosted =
+                      Boolean(serverHostedKeys[m.requiredKey]) &&
+                      !(apiKeys[m.requiredKey] && apiKeys[m.requiredKey].trim().length > 5);
                     return (
                       <button
                         key={m.id}
@@ -1639,25 +1715,38 @@ export default function ProblemPageAiTab({
                           setShowModelDropdown(false);
                           toast.success(`Switched model to ${cleanModelName(m.name)}`);
                         }}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                           isSelected
                             ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-medium"
                             : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-neutral-700 dark:text-neutral-300"
                         }`}
                       >
-                        <div className="flex items-center gap-2 truncate">
+                        <div className="flex items-center gap-2 min-w-0 truncate">
                           <ProviderLogo provider={m.provider} modelId={m.id} className="w-3.5 h-3.5 shrink-0 text-current" />
                           <span className="truncate">{cleanModelName(m.name)}</span>
                         </div>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded font-mono shrink-0 ml-1.5 ${
-                            isSelected
-                              ? "bg-white/20 dark:bg-black/20 text-current"
-                              : "bg-black/[0.04] dark:bg-white/[0.06] text-neutral-500"
-                          }`}
-                        >
-                          {m.provider}
-                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {isHosted && (
+                            <span
+                              className={`text-[9px] px-1.5 py-0.2 rounded-full font-medium ${
+                                isSelected
+                                  ? "bg-white/20 dark:bg-black/15 text-current"
+                                  : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                              }`}
+                            >
+                              Provided Free
+                            </span>
+                          )}
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded font-mono shrink-0 ${
+                              isSelected
+                                ? "bg-white/20 dark:bg-black/20 text-current"
+                                : "bg-black/[0.04] dark:bg-white/[0.06] text-neutral-500"
+                            }`}
+                          >
+                            {m.provider}
+                          </span>
+                        </div>
                       </button>
                     );
                   })}
@@ -1718,6 +1807,9 @@ export default function ProblemPageAiTab({
                 <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
                   {filteredVisualEngines.map((eng) => {
                     const isSelected = selectedVisualEngine === eng.id;
+                    const isHosted =
+                      Boolean(serverHostedKeys[eng.requiredKey]) &&
+                      !(apiKeys[eng.requiredKey] && apiKeys[eng.requiredKey].trim().length > 5);
                     return (
                       <button
                         key={eng.id}
@@ -1729,16 +1821,29 @@ export default function ProblemPageAiTab({
                           setShowVisualEngineDropdown(false);
                           toast.success(`Selected ${cleanModelName(eng.name)}`);
                         }}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                           isSelected
                             ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 font-medium"
                             : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-neutral-700 dark:text-neutral-300"
                         }`}
                       >
-                        <div className="flex items-center gap-2 truncate">
+                        <div className="flex items-center gap-2 min-w-0 truncate">
                           <ProviderLogo provider={eng.provider} modelId={eng.id} className="w-3.5 h-3.5 shrink-0 text-current" />
-                          <div className="flex flex-col text-left truncate">
-                            <span className="truncate">{cleanModelName(eng.name)}</span>
+                          <div className="flex flex-col text-left min-w-0 truncate">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="truncate">{cleanModelName(eng.name)}</span>
+                              {isHosted && (
+                                <span
+                                  className={`text-[9px] px-1.5 py-0.2 rounded-full font-medium shrink-0 ${
+                                    isSelected
+                                      ? "bg-white/20 dark:bg-black/15 text-current"
+                                      : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                                  }`}
+                                >
+                                  Provided Free
+                                </span>
+                              )}
+                            </div>
                             <span className={`text-[10px] truncate ${isSelected ? "opacity-75" : "text-neutral-400"}`}>
                               {eng.provider} • {eng.badge}
                             </span>
@@ -1753,6 +1858,20 @@ export default function ProblemPageAiTab({
                       No media engines match your search
                     </div>
                   )}
+                </div>
+
+                <div className="p-1.5 border-t border-black/[0.06] dark:border-white/[0.06] bg-black/[0.02] dark:bg-white/[0.02]">
+                  <Link
+                    href="/workspace?view=settings"
+                    target="_blank"
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-colors"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <Settings className="w-3.5 h-3.5 text-neutral-500" />
+                      <span>Configure Media Keys in Settings</span>
+                    </div>
+                    <ExternalLink className="w-3 h-3 text-neutral-400" />
+                  </Link>
                 </div>
               </div>
             )}

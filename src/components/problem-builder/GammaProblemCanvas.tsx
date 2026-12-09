@@ -16,6 +16,9 @@ import ProblemPageCollapseButton from "../ProblemPageCollapseButton";
 interface GammaProblemCanvasProps {
   problem: GeneratedProblem | null;
   isGenerating?: boolean;
+  skipAnimation?: boolean;
+  showHud?: boolean;
+  onRequestSkip?: () => void;
   onSolveInEditor?: (problem: GeneratedProblem) => void;
   onComplete?: (problem: GeneratedProblem) => void;
   className?: string;
@@ -154,6 +157,9 @@ function OceanicActiveSection({
 export default function GammaProblemCanvas({
   problem,
   isGenerating = false,
+  skipAnimation = false,
+  showHud = false,
+  onRequestSkip,
   onSolveInEditor,
   onComplete,
   className = "",
@@ -177,6 +183,7 @@ export default function GammaProblemCanvas({
     problem,
     isGenerating,
     onComplete,
+    skipAnimation,
   });
 
   // LeetCode exact colors for difficulty matching ProblemPageDescription.tsx
@@ -271,16 +278,25 @@ export default function GammaProblemCanvas({
 
   if (!problem) {
     return (
-      <div className="w-full min-h-[400px] flex flex-col items-center justify-center p-8 text-center space-y-3">
+      <div className="w-full min-h-[400px] flex flex-col items-center justify-center p-8 text-center space-y-4">
         <Sparkles className="w-8 h-8 animate-spin text-emerald-500 opacity-80" />
         <div className="space-y-1">
           <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
-            Synthesizing Algorithmic Specification...
+            Synthesizing Problem Specification...
           </p>
           <p className="text-xs text-neutral-500 font-mono">
-            Structuring test cases, mathematical invariants & constraints
+            Structuring examples, test cases & starter stubs
           </p>
         </div>
+        {onRequestSkip && (
+          <button
+            type="button"
+            onClick={onRequestSkip}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition-colors cursor-pointer"
+          >
+            {skipAnimation ? "Animation Skipped (Loading Instant View...)" : "Skip Animation"}
+          </button>
+        )}
       </div>
     );
   }
@@ -298,23 +314,28 @@ export default function GammaProblemCanvas({
 
   return (
     <div className={`w-full flex flex-col bg-white dark:bg-[#1a1a1a] text-neutral-900 dark:text-neutral-100 ${className}`}>
-      {/* HUD Bar */}
-      <GammaProblemHUD
-        isGenerating={isGenerating}
-        isCompleted={isCompleted}
-        progressPercent={progressPercent}
-        activeStageMeta={activeStageMeta}
-        speed={speed}
-        isPaused={isPaused}
-        currentViewMode={currentViewMode}
-        problem={problem}
-        onSetSpeed={setSpeed}
-        onTogglePause={togglePause}
-        onReplay={replay}
-        onSkipToEnd={skipToEnd}
-        onChangeViewMode={setCurrentViewMode}
-        onSolveInEditor={onSolveInEditor ? () => onSolveInEditor(problem) : undefined}
-      />
+      {/* HUD Bar: visible only during active 1st-problem animation or when user clicks the Tools button */}
+      {(!isCompleted || showHud) && (
+        <GammaProblemHUD
+          isGenerating={isGenerating}
+          isCompleted={isCompleted}
+          progressPercent={progressPercent}
+          activeStageMeta={activeStageMeta}
+          speed={speed}
+          isPaused={isPaused}
+          currentViewMode={currentViewMode}
+          problem={problem}
+          onSetSpeed={setSpeed}
+          onTogglePause={togglePause}
+          onReplay={replay}
+          onSkipToEnd={() => {
+            skipToEnd();
+            onRequestSkip?.();
+          }}
+          onChangeViewMode={setCurrentViewMode}
+          onSolveInEditor={onSolveInEditor ? () => onSolveInEditor(problem) : undefined}
+        />
+      )}
 
       {/* VIEW 1: RAW JSON SCHEMA */}
       {currentViewMode === "json" && (

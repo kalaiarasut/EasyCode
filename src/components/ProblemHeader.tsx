@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { signOut, useSession } from 'next-auth/react';
 import { Loader2 } from 'lucide-react';
+import { GeneratedProblem } from '@/types/generatedProblem';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -101,6 +102,11 @@ const IconStopwatch = () => (
 interface ProblemHeaderProps {
   problemId: string;
   allProblemIds?: string[];
+  generatedProblems?: GeneratedProblem[];
+  activeGeneratedIndex?: number;
+  onSelectGeneratedProblem?: (index: number) => void;
+  isSidebarOpen?: boolean;
+  onToggleSidebar?: () => void;
   isCodeRunning: boolean;
   isSubmitLoading: boolean;
   onRunCode: () => void;
@@ -115,6 +121,11 @@ interface ProblemHeaderProps {
 export default function ProblemHeader({
   problemId,
   allProblemIds = [],
+  generatedProblems = [],
+  activeGeneratedIndex = 0,
+  onSelectGeneratedProblem,
+  isSidebarOpen = false,
+  onToggleSidebar,
   isCodeRunning,
   isSubmitLoading,
   onRunCode,
@@ -167,19 +178,38 @@ export default function ProblemHeader({
     setSeconds(0);
   };
 
-  // Problem Navigation (Prev, Next, Random)
-  const currentIndex = allProblemIds.indexOf(problemId);
-  const hasPrev = currentIndex > 0;
-  const hasNext = currentIndex >= 0 && currentIndex < allProblemIds.length - 1;
+  // Problem Navigation (Prev, Next, Random) — supports both generated suites & DB problems
+  const isGeneratedSuite = generatedProblems.length > 0 && Boolean(onSelectGeneratedProblem);
+  const currentIndex = isGeneratedSuite ? activeGeneratedIndex : allProblemIds.indexOf(problemId);
+  const hasPrev = isGeneratedSuite ? currentIndex > 0 : currentIndex > 0;
+  const hasNext = isGeneratedSuite
+    ? currentIndex >= 0 && currentIndex < generatedProblems.length - 1
+    : currentIndex >= 0 && currentIndex < allProblemIds.length - 1;
 
   const handlePrevProblem = () => {
-    if (hasPrev) router.push(`/problem/${allProblemIds[currentIndex - 1]}`);
+    if (!hasPrev) return;
+    if (isGeneratedSuite && onSelectGeneratedProblem) {
+      onSelectGeneratedProblem(currentIndex - 1);
+    } else {
+      router.push(`/problem/${allProblemIds[currentIndex - 1]}`);
+    }
   };
   const handleNextProblem = () => {
-    if (hasNext) router.push(`/problem/${allProblemIds[currentIndex + 1]}`);
+    if (!hasNext) return;
+    if (isGeneratedSuite && onSelectGeneratedProblem) {
+      onSelectGeneratedProblem(currentIndex + 1);
+    } else {
+      router.push(`/problem/${allProblemIds[currentIndex + 1]}`);
+    }
   };
   const handleRandomProblem = () => {
-    if (allProblemIds.length > 0) {
+    if (isGeneratedSuite && onSelectGeneratedProblem && generatedProblems.length > 1) {
+      const remaining = generatedProblems
+        .map((_, idx) => idx)
+        .filter((idx) => idx !== activeGeneratedIndex);
+      const randomIdx = remaining[Math.floor(Math.random() * remaining.length)];
+      onSelectGeneratedProblem(randomIdx);
+    } else if (allProblemIds.length > 0) {
       const remaining = allProblemIds.filter((id) => id !== problemId);
       const randomId = remaining.length > 0
         ? remaining[Math.floor(Math.random() * remaining.length)]
@@ -231,13 +261,38 @@ export default function ProblemHeader({
           </div>
         </Link>
 
-        {/* Problem List button */}
-        <Link
-          href="/problems"
-          className="no-underline truncate rounded p-1 bg-neutral-300/70 dark:bg-neutral-700/70 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-300 dark:hover:bg-neutral-600 hover:text-neutral-900 dark:hover:text-white transition-colors"
-        >
-          <IconIndent />
-        </Link>
+        {/* Problem List Sidebar Toggle Button */}
+        {onToggleSidebar ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                className={`flex items-center gap-1.5 rounded px-1.5 py-1 transition-colors cursor-pointer ${
+                  isSidebarOpen
+                    ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                    : "bg-neutral-300/70 dark:bg-neutral-700/70 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-300 dark:hover:bg-neutral-600 hover:text-neutral-900 dark:hover:text-white"
+                }`}
+                title="Toggle Problem List Sidebar"
+              >
+                <IconIndent />
+                {generatedProblems.length > 1 && (
+                  <span className="text-[11px] font-medium px-1 rounded bg-black/10 dark:bg-white/15">
+                    {activeGeneratedIndex + 1}/{generatedProblems.length}
+                  </span>
+                )}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Problem List Sidebar</TooltipContent>
+          </Tooltip>
+        ) : (
+          <Link
+            href="/problems"
+            className="no-underline truncate rounded p-1 bg-neutral-300/70 dark:bg-neutral-700/70 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-300 dark:hover:bg-neutral-600 hover:text-neutral-900 dark:hover:text-white transition-colors"
+          >
+            <IconIndent />
+          </Link>
+        )}
 
         {/* Prev / Next / Shuffle */}
         <div className="flex items-center ml-2 text-neutral-600 dark:text-neutral-300">

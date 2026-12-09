@@ -9,6 +9,7 @@ interface UseGammaOrchestratorProps {
   initialSpeed?: number; // 0.5, 1, 2, or 999 (instant)
   onComplete?: (problem: GeneratedProblem) => void;
   autoStart?: boolean;
+  skipAnimation?: boolean;
 }
 
 export function useGammaOrchestrator({
@@ -17,10 +18,18 @@ export function useGammaOrchestrator({
   initialSpeed = 1,
   onComplete,
   autoStart = true,
+  skipAnimation = false,
 }: UseGammaOrchestratorProps) {
-  const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
-  const [visibleSections, setVisibleSections] = useState<Set<GenerationSectionKey>>(new Set(["title"]));
-  const [isCompleted, setIsCompleted] = useState<boolean>(false);
+  const [currentStageIndex, setCurrentStageIndex] = useState<number>(
+    skipAnimation ? GENERATION_SECTIONS.length : 0
+  );
+  const [visibleSections, setVisibleSections] = useState<Set<GenerationSectionKey>>(
+    skipAnimation
+      ? new Set<GenerationSectionKey>(GENERATION_SECTIONS.map((s) => s.key))
+      : new Set(["title"])
+  );
+  const [isCompleted, setIsCompleted] = useState<boolean>(Boolean(skipAnimation));
+  const [manualReplayActive, setManualReplayActive] = useState<boolean>(false);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [speed, setSpeed] = useState<number>(initialSpeed);
   const [typewriterTitle, setTypewriterTitle] = useState<string>("");
@@ -86,6 +95,7 @@ export function useGammaOrchestrator({
     if (typewriterTimerRef.current) clearTimeout(typewriterTimerRef.current);
 
     typedTitleForProblemRef.current = null;
+    setManualReplayActive(true);
     setVisibleSections(new Set(["title"]));
     setCurrentStageIndex(0);
     setIsCompleted(false);
@@ -105,7 +115,7 @@ export function useGammaOrchestrator({
       return;
     }
 
-    if (speed >= 999 || prefersReducedMotion) {
+    if ((skipAnimation && !manualReplayActive) || speed >= 999 || prefersReducedMotion) {
       setTypewriterTitle(fullTitle);
       typedTitleForProblemRef.current = fullTitle;
       return;
@@ -130,11 +140,28 @@ export function useGammaOrchestrator({
     return () => {
       if (typewriterTimerRef.current) clearTimeout(typewriterTimerRef.current);
     };
-  }, [problem?.title, speed, prefersReducedMotion]);
+  }, [problem?.title, speed, prefersReducedMotion, skipAnimation, manualReplayActive]);
+
+  // Reset manual replay when switching problems
+  useEffect(() => {
+    setManualReplayActive(false);
+  }, [problem]);
+
+  // Immediately complete all sections when skipAnimation is enabled for the active problem
+  useEffect(() => {
+    if (!problem || !skipAnimation || manualReplayActive) return;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (typewriterTimerRef.current) clearTimeout(typewriterTimerRef.current);
+    setVisibleSections(new Set<GenerationSectionKey>(GENERATION_SECTIONS.map((s) => s.key)));
+    setCurrentStageIndex(GENERATION_SECTIONS.length);
+    setIsCompleted(true);
+    setTypewriterTitle(problem.title);
+    typedTitleForProblemRef.current = problem.title;
+  }, [problem, skipAnimation, manualReplayActive]);
 
   // Main Choreography Sequencer
   useEffect(() => {
-    if (!problem || !autoStart || isPaused || isCompleted) return;
+    if (!problem || !autoStart || (skipAnimation && !manualReplayActive) || isPaused || isCompleted) return;
 
     if (currentStageIndex >= GENERATION_SECTIONS.length) {
       setIsCompleted(true);
@@ -153,7 +180,7 @@ export function useGammaOrchestrator({
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [problem, currentStageIndex, isPaused, isCompleted, speed, autoStart, getSectionDelay]);
+  }, [problem, currentStageIndex, isPaused, isCompleted, speed, autoStart, skipAnimation, manualReplayActive, getSectionDelay]);
 
   // Active Stage metadata
   const activeStageMeta = useMemo(() => {

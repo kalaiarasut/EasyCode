@@ -50,6 +50,7 @@ import { BUILT_IN_SKILLS, DEFAULT_AI_RULES, AiSkill, AiRule } from "@/types/skil
 import { cleanModelName } from "@/utils/cleanModelName";
 import ModelSelectorModal from "./ModelSelectorModal";
 import { CATALOG_BY_PROVIDER, getAllModelsForProvider } from "@/utils/customModelRegistry";
+import { sortGeminiModels, sortGroqModels, buildDynamicModelMeta } from "@/utils/modelCatalog";
 
 interface SettingsViewProps {
   currentModel: string;
@@ -199,6 +200,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
 
   // Server-hosted environment keys detection state (strictly populated from GET /api/user/keys)
   const [serverHostedKeys, setServerHostedKeys] = useState<Record<string, boolean>>({});
+  const [verifiedModelsByProvider, setVerifiedModelsByProvider] = useState<Record<string, string[]>>({});
 
   // Input password visibility toggles per key
   const [visibleKeys, setVisibleKeys] = useState<Record<string, boolean>>({});
@@ -333,6 +335,21 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
         .catch(() => {});
     } catch (e) {}
   }, [session]);
+
+  useEffect(() => {
+    fetch("/api/models/available", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customKeys: apiKeys }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success && data.availableByProvider) {
+          setVerifiedModelsByProvider(data.availableByProvider);
+        }
+      })
+      .catch(() => {});
+  }, [apiKeys, serverHostedKeys]);
 
   const handleToggleSkill = (id: string) => {
     setSkills((prev) => {
@@ -654,13 +671,13 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
         if (value.startsWith("sk-") || value.startsWith("gsk_") || value.startsWith("hf_")) {
           return {
             isValid: false,
-            errorReason: "Mismatched key: Looks like OpenAI, Groq, or Hugging Face. Google Gemini keys start with 'AIzaSy...'.",
+            errorReason: "Mismatched key: Looks like OpenAI, Groq, or Hugging Face. Google Gemini keys start with 'AIzaSy...' or 'AQ.'.",
           };
         }
-        if (!value.startsWith("AIza")) {
+        if (!value.startsWith("AIza") && !value.startsWith("AQ.")) {
           return {
             isValid: false,
-            errorReason: "Invalid Gemini key format. Google AI Studio keys start with 'AIzaSy...'.",
+            errorReason: "Invalid Gemini key format. Google AI Studio keys start with 'AIzaSy...' or 'AQ.'.",
           };
         }
         break;
@@ -1038,53 +1055,18 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
       ],
     },
 
-    // 2. Google DeepMind
+    // 2. Google DeepMind (Dynamic quota-verified with 3.7 Flash, 3.5 Flash, 3.5 Flash Lite ranked at top)
     {
       provider: "Google DeepMind",
       category: "Frontier",
       requiredKey: "gemini",
-      models: [
-        {
-          id: "gemini-3.6-flash",
-          name: "Gemini 3.6 Flash",
-          description: "Flagship 2026 low-latency frontier reasoning engine with 1M context window.",
-          contextWindow: "1,000,000 tokens",
-          badge: "Flagship",
-          requiredKey: "gemini",
-        },
-        {
-          id: "gemini-3.5-flash",
-          name: "Gemini 3.5 Flash",
-          description: "Ultra-fast default model for real-time problem generation, hints, and algorithmic breakdown.",
-          contextWindow: "1,000,000 tokens",
-          badge: "Speed",
-          requiredKey: "gemini",
-        },
-        {
-          id: "gemini-flash-latest",
-          name: "Gemini Flash Latest",
-          description: "Always points to the latest stable Google Gemini Flash model.",
-          contextWindow: "1,000,000 tokens",
-          badge: "Fast",
-          requiredKey: "gemini",
-        },
-        {
-          id: "gemini-3.7-flash",
-          name: "Gemini 3.7 Flash",
-          description: "Hybrid chain-of-thought verification for boundary cases, proofs, and edge tests.",
-          contextWindow: "1,000,000 tokens",
-          badge: "Hybrid CoT",
-          requiredKey: "gemini",
-        },
-        {
-          id: "gemini-3.1-pro-preview",
-          name: "Gemini 3.1 Pro",
-          description: "Extended 2M context window suited for entire codebase and repository synthesis.",
-          contextWindow: "2,000,000 tokens",
-          badge: "2M Context",
-          requiredKey: "gemini",
-        },
-      ],
+      models: Array.isArray(verifiedModelsByProvider.gemini) && verifiedModelsByProvider.gemini.length > 0
+        ? sortGeminiModels(verifiedModelsByProvider.gemini).map((id) => buildDynamicModelMeta("gemini", id))
+        : [
+            buildDynamicModelMeta("gemini", "gemini-3.7-flash"),
+            buildDynamicModelMeta("gemini", "gemini-3.5-flash"),
+            buildDynamicModelMeta("gemini", "gemini-3.5-flash-lite"),
+          ],
     },
 
     // 3. OpenAI
@@ -1210,61 +1192,19 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
       ],
     },
 
-    // 6. Groq
+    // 6. Groq (Latest Qwen ranked 1st, then the rest)
     {
       provider: "Groq",
       category: "Speed",
       requiredKey: "groq",
-      models: [
-        {
-          id: "groq/compound",
-          name: "Groq Compound (MoE)",
-          description: "Ultra-fast mixture-of-experts model on Groq LPUs.",
-          contextWindow: "128,000 tokens",
-          badge: "Ultra Fast",
-          requiredKey: "groq",
-        },
-        {
-          id: "groq/compound-mini",
-          name: "Groq Compound Mini",
-          description: "Sub-second instant response model for rapid coding feedback.",
-          contextWindow: "128,000 tokens",
-          badge: "Instant",
-          requiredKey: "groq",
-        },
-        {
-          id: "qwen/qwen3.6-27b",
-          name: "Qwen 3.6 27B",
-          description: "Qwen 3.6 with deep thinking capabilities on Groq LPUs.",
-          contextWindow: "32,000 tokens",
-          badge: "Deep CoT",
-          requiredKey: "groq",
-        },
-        {
-          id: "openai/gpt-oss-120b",
-          name: "GPT-OSS 120B",
-          description: "Flagship open-weights model hosted on Groq LPUs.",
-          contextWindow: "128,000 tokens",
-          badge: "Flagship",
-          requiredKey: "groq",
-        },
-        {
-          id: "openai/gpt-oss-20b",
-          name: "GPT-OSS 20B",
-          description: "High-speed open weights reasoning model on Groq.",
-          contextWindow: "128,000 tokens",
-          badge: "Fast",
-          requiredKey: "groq",
-        },
-        {
-          id: "allam-2-7b",
-          name: "Allam 2 7B",
-          description: "Multilingual high-efficiency model on Groq hardware.",
-          contextWindow: "32,000 tokens",
-          badge: "Multilingual",
-          requiredKey: "groq",
-        },
-      ],
+      models: Array.isArray(verifiedModelsByProvider.groq) && verifiedModelsByProvider.groq.length > 0
+        ? sortGroqModels(verifiedModelsByProvider.groq).map((id) => buildDynamicModelMeta("groq", id))
+        : [
+            buildDynamicModelMeta("groq", "qwen/qwen3.8-27b"),
+            buildDynamicModelMeta("groq", "openai/gpt-oss-120b"),
+            buildDynamicModelMeta("groq", "openai/gpt-oss-20b"),
+            buildDynamicModelMeta("groq", "allam-2-7b"),
+          ],
     },
 
     // 7. Alibaba Cloud (Qwen)
@@ -1647,12 +1587,16 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
         },
       ],
     },
-  ], []);
+  ], [verifiedModelsByProvider]);
 
   // Helper: Is a provider key present (user custom or server environment)?
   const isKeyConfigured = (keyName: string): boolean => {
     const val = apiKeys[keyName];
-    return Boolean((val && typeof val === "string" && val.trim().length > 5) || serverHostedKeys[keyName]);
+    const hasCustom = Boolean(val && typeof val === "string" && val.trim().length > 5);
+    if (keyName === "huggingface" && !hasCustom && verifiedModelsByProvider.huggingface?.length === 0) {
+      return false;
+    }
+    return Boolean(hasCustom || serverHostedKeys[keyName]);
   };
 
   // Filter model groups based on whether user has configured keys
@@ -1691,7 +1635,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
         models: filteredModels,
       };
     }).filter(Boolean) as (ModelGroup & { keyIsReady: boolean })[];
-  }, [ALL_SUPPORTED_GROUPS, apiKeys, modelsDisplayMode, selectedProviderFilter, modelSearchQuery]);
+  }, [ALL_SUPPORTED_GROUPS, apiKeys, serverHostedKeys, verifiedModelsByProvider, modelsDisplayMode, selectedProviderFilter, modelSearchQuery]);
 
   const configuredModelCount = useMemo(() => {
     return ALL_SUPPORTED_GROUPS.reduce((acc, g) => {
@@ -1700,7 +1644,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
       }
       return acc;
     }, 0);
-  }, [ALL_SUPPORTED_GROUPS, apiKeys]);
+  }, [ALL_SUPPORTED_GROUPS, apiKeys, serverHostedKeys, verifiedModelsByProvider]);
 
   const totalSupportedCount = useMemo(() => {
     return ALL_SUPPORTED_GROUPS.reduce((acc, g) => acc + g.models.length, 0);
@@ -1919,6 +1863,12 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
                         <div className="flex items-center gap-2">
                           <span className={`w-2 h-2 rounded-full ${group.keyIsReady ? "bg-emerald-500" : "bg-neutral-400"}`} />
                           <span>{group.provider}</span>
+                          {serverHostedKeys[group.requiredKey] &&
+                            !(apiKeys[group.requiredKey] && apiKeys[group.requiredKey].trim().length > 5) && (
+                              <span className="text-[9px] normal-case font-sans font-medium px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                                Provided Free
+                              </span>
+                            )}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] font-mono opacity-60 lowercase">

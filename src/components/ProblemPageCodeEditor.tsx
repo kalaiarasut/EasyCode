@@ -547,7 +547,7 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           inputMessage: prompt,
-          targetModel: localStorage.getItem("easycode_last_active_model") || "gemini-3.6-flash",
+          model: localStorage.getItem("easycode_last_active_model") || "qwen/qwen3.8-27b",
           stream: false,
           customKeys: apiKeys,
         }),

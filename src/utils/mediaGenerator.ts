@@ -20,7 +20,7 @@ export interface VisualEngineItem {
 }
 
 export const ALL_VISUAL_ENGINES: VisualEngineItem[] = [
-  // 1. Pollinations.ai (100% Free Default)
+  // 1. Pollinations.ai (Server-Hosted Free Access)
   {
     id: "pollinations-flux",
     name: "FLUX.1 Schnell",
@@ -31,12 +31,21 @@ export const ALL_VISUAL_ENGINES: VisualEngineItem[] = [
     requiredKey: "pollinations",
   },
   {
-    id: "pollinations-video",
-    name: "Motion Video Stream",
+    id: "pollinations-zimage",
+    name: "Z-Image Turbo",
     provider: "Pollinations.ai",
-    type: "video",
-    badge: "Video",
-    description: "Animated motion video synthesis pipeline with continuous diffusion frames.",
+    type: "image",
+    badge: "Sharp Turbo",
+    description: "High-speed image synthesis with built-in upscaling and crisp typography.",
+    requiredKey: "pollinations",
+  },
+  {
+    id: "pollinations-flux-klein",
+    name: "FLUX.2 Klein 4B",
+    provider: "Pollinations.ai",
+    type: "image",
+    badge: "FLUX.2",
+    description: "Fast high-resolution FLUX.2 image rendering up to 2.4 megapixels.",
     requiredKey: "pollinations",
   },
   {
@@ -46,6 +55,15 @@ export const ALL_VISUAL_ENGINES: VisualEngineItem[] = [
     type: "image",
     badge: "Photoreal",
     description: "Fine-tuned photorealism model for portraits, landscapes, and architectural renders.",
+    requiredKey: "pollinations",
+  },
+  {
+    id: "pollinations-video",
+    name: "Motion Video Stream",
+    provider: "Pollinations.ai",
+    type: "video",
+    badge: "Video",
+    description: "Animated motion video synthesis pipeline with continuous diffusion frames.",
     requiredKey: "pollinations",
   },
 
@@ -177,7 +195,7 @@ const ASPECT_DIMENSIONS: Record<string, { width: number; height: number }> = {
 };
 
 /**
- * Build Pollinations.ai Image URL (100% Free, No auth, FLUX.1)
+ * Build authenticated server-proxied AI Image URL (uses server POLLINATIONS_API_KEY / configured providers)
  */
 export function buildPollinationsImageUrl(
   prompt: string,
@@ -189,8 +207,8 @@ export function buildPollinationsImageUrl(
   const height = options.height || dims.height;
   const seed = options.seed || Math.floor(Math.random() * 1000000);
   const cleanPrompt = encodeURIComponent(prompt.trim());
-  const model = options.model || "flux"; // 'flux', 'turbo', 'flux-realism', 'flux-anime', 'flux-3d'
-  return `https://image.pollinations.ai/prompt/${cleanPrompt}?width=${width}&height=${height}&seed=${seed}&model=${model}&nologo=true&enhance=true`;
+  const model = options.model || "pollinations-flux";
+  return `/api/ai/image?prompt=${cleanPrompt}&width=${width}&height=${height}&seed=${seed}&model=${encodeURIComponent(model)}`;
 }
 
 /**
@@ -224,7 +242,8 @@ export function formatImageMarkdown(
 ): string {
   const aspect = options.aspectRatio || "1:1";
   const imageUrl = buildPollinationsImageUrl(prompt, options);
-  const modelName = options.model ? options.model.toUpperCase() : "FLUX.1 Schnell";
+  const matchedEngine = ALL_VISUAL_ENGINES.find((e) => e.id === options.model);
+  const modelName = matchedEngine ? matchedEngine.name : options.model ? options.model.toUpperCase() : "FLUX.1 Schnell";
   return `![${prompt}](${imageUrl}#aspect=${aspect}&model=${encodeURIComponent(modelName)})`;
 }
 

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { supabase } from "@/lib/supabaseClient";
+import { getFallbackModelChain } from "@/utils/modelCatalog";
+import { buildProblemGenerationPrompt, normalizeProblemSuite } from "@/utils/problemGeneratorUtils";
+import { performWebSearch } from "@/utils/webSearch";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -46,16 +49,14 @@ async function resolveWorkingGeminiModel(
     }
 
     const priorityList = [
-      "gemini-2.0-flash",
-      "gemini-2.0-flash-exp",
-      "gemini-1.5-flash",
-      "gemini-1.5-flash-latest",
-      "gemini-1.5-pro",
-      "gemini-1.5-pro-latest",
-      "gemini-2.0-flash-thinking-exp-01-21",
-      "gemini-2.0-flash-thinking-exp",
-      "gemini-2.0-pro-exp-02-05",
-      "gemini-pro",
+      "gemini-3.7-flash",
+      "gemini-3.5-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-4-hydrogen",
+      "gemini-flash-latest",
+      "gemini-flash-lite-latest",
     ];
 
     for (const p of priorityList) {
@@ -78,10 +79,13 @@ export async function POST(req: NextRequest) {
             difficulty = "Medium",
             topic = "Algorithms",
             focus = "Generate Problem",
-            model = "gemini-3.6-flash",
+            model = "qwen/qwen3.8-27b",
             customInstructions = "",
             customKeys = {},
-            memories = []
+            memories = [],
+            singleOnly = false,
+            targetAlgorithm = "",
+            onlineSearch = false
         } = body;
 
         if (!prompt || typeof prompt !== "string") {
@@ -96,72 +100,23 @@ export async function POST(req: NextRequest) {
             ? `\nUser Learning Context & Background:\n` + memories.map((m: any) => `- [${m.category || 'Context'}]: ${m.content}`).join('\n')
             : "";
 
-        const systemPrompt = `You are a Principal AI Competitive Programming & Algorithmic Problem Setter for LeetCode.
-User Request: "${prompt}"
-Difficulty: ${difficulty}
-Topic: ${topic}
-Focus: ${focus}
-Model: ${model}
-${customInstructions ? `Custom User Preferences: ${customInstructions}` : ''}
-${memoryContext}
+        let webSearchContext = "";
+        if (onlineSearch) {
+            webSearchContext = await performWebSearch(targetAlgorithm || prompt);
+        }
 
-CRITICAL FORMATTING GUIDELINES (Official LeetCode Style):
-1. NO raw LaTeX math markup (NEVER output $$, \\text{}, \\max, \\min, \\times, \\cdot, \\le, \\ge).
-2. Write all equations, variables, and indexing in standard LeetCode plain code format with backticks, e.g. \`Water[i] = max(0, min(max_left[i], max_right[i]) - heights[i]) * widths[i]\` and \`1 <= nums.length <= 10^5\`.
-3. Paragraphs and examples must match the exact tone, clarity, and structure of canonical LeetCode problems (like Two Sum).
-
-Generate a complete, high-quality LeetCode-style challenge matching this exact JSON format without markdown backticks:
-{
-  "title": "Problem Title",
-  "level": "${difficulty}",
-  "topics": ["${topic}", "Algorithms", "Optimization"],
-  "description": "Clear and detailed problem statement with context and mathematical/algorithmic objectives. Use inline backticks for variables like \`nums\`, \`target\`, \`k\`.",
-  "constraints": [
-    "1 <= nums.length <= 10^5",
-    "-10^9 <= nums[i] <= 10^9"
-  ],
-  "examples": [
-    {
-      "id": 1,
-      "input": "nums = [2, 7, 11, 15], target = 9",
-      "output": "[0, 1]",
-      "explanation": "Because nums[0] + nums[1] == 9, we return [0, 1]."
-    }
-  ],
-  "testCases": {
-    "visible": [
-      { "input": "nums = [2, 7, 11, 15], target = 9", "output": "[0, 1]" }
-    ],
-    "hidden": [
-      { "input": "nums = [1, 2, 3], target = 5", "output": "[1, 2]" }
-    ]
-  },
-  "edgeCases": [
-    {
-      "category": "Minimal input / Empty",
-      "scenario": "Array has single element",
-      "expectedBehavior": "Returns early or handles bounds in O(1)"
-    }
-  ],
-  "starterCode": {
-    "python": "class Solution:\\n    def solve(self, nums: list[int]) -> int:\\n        # Your solution here\\n        pass",
-    "cpp": "class Solution {\\npublic:\\n    int solve(vector<int>& nums) {\\n        // Your solution here\\n        return 0;\\n    }\\n};",
-    "javascript": "/**\\n * @param {number[]} nums\\n * @return {number}\\n */\\nvar solve = function(nums) {\\n    // Your solution here\\n};",
-    "typescript": "function solve(nums: number[]): number {\\n    // Your solution here\\n    return 0;\\n};"
-  },
-  "hints": [
-    "First examine the boundary conditions and brute-force approach.",
-    "Can you utilize an optimal data structure (e.g. Hash Map, Heap, or Binary Search) to optimize time complexity?"
-  ],
-  "followUp": {
-    "prompt": "Can you solve this in O(1) extra memory?"
-  },
-  "expectedComplexity": {
-    "time": "O(N)",
-    "space": "O(1)",
-    "explanation": "Single pass scan with constant extra space."
-  }
-}`;
+        const { systemPrompt } = buildProblemGenerationPrompt({
+            prompt,
+            difficulty,
+            topic,
+            focus,
+            model,
+            customInstructions,
+            memoryContext,
+            webSearchContext,
+            singleOnly,
+            targetAlgorithm,
+        });
 
         let generatedProblem = null;
 
@@ -183,6 +138,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -262,7 +218,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
-                            max_tokens: 2500,
+                            max_tokens: 6000,
                             messages: [{ role: "user", content: systemPrompt }]
                         })
                     });
@@ -331,13 +287,22 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
         }
 
         // 6. Groq LPU Provider Family
-        else if (model.startsWith("groq")) {
+        else if (
+            model.startsWith("groq") ||
+            model.startsWith("qwen/") ||
+            model.startsWith("openai/gpt-oss") ||
+            model.startsWith("allam-")
+        ) {
             const apiKey = customKeys.groq || process.env.GROQ_API_KEY;
             if (apiKey) {
                 try {
-                    let targetModel = "llama-3.3-70b-versatile";
-                    if (model.includes("r1")) targetModel = "deepseek-r1-distill-llama-70b";
-                    else if (model.includes("qwen")) targetModel = "qwen-2.5-coder-32b";
+                    const targetModel =
+                        model.startsWith("qwen/") ||
+                        model.startsWith("openai/gpt-oss") ||
+                        model.startsWith("allam-") ||
+                        model.startsWith("groq/")
+                            ? model
+                            : "qwen/qwen3.8-27b";
 
                     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
                         method: "POST",
@@ -347,6 +312,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -378,6 +344,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -406,6 +373,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -434,6 +402,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -462,6 +431,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -490,6 +460,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -518,6 +489,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -546,6 +518,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -601,6 +574,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -629,6 +603,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -737,6 +712,7 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
                         },
                         body: JSON.stringify({
                             model: targetModel,
+                            max_tokens: 8192,
                             messages: [{ role: "user", content: systemPrompt }],
                             response_format: { type: "json_object" }
                         })
@@ -825,33 +801,110 @@ Generate a complete, high-quality LeetCode-style challenge matching this exact J
             }
         }
 
+        // Automatic fallback if primary model hit quota/rate-limit or failed to return valid JSON
+        let actualModelUsed = model;
         if (!generatedProblem) {
+            const hasGeminiKey = Boolean((customKeys.gemini || process.env.GEMINI_API_KEY || "").trim().length > 5);
+            const hasGroqKey = Boolean((customKeys.groq || process.env.GROQ_API_KEY || "").trim().length > 5);
+            const fallbacks = getFallbackModelChain(model, hasGeminiKey, hasGroqKey);
+
+            for (const fbModel of fallbacks) {
+                if (generatedProblem) break;
+                try {
+                    if (fbModel.startsWith("gemini") || fbModel.startsWith("gemma")) {
+                        const geminiKey = customKeys.gemini || process.env.GEMINI_API_KEY;
+                        if (geminiKey) {
+                            const restRes = await fetch(
+                                `https://generativelanguage.googleapis.com/v1beta/models/${fbModel}:generateContent?key=${geminiKey}`,
+                                {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({
+                                        contents: [{ parts: [{ text: systemPrompt }] }],
+                                    }),
+                                }
+                            );
+                            if (restRes.ok) {
+                                const data = await restRes.json();
+                                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                                const cleanJson = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+                                if (cleanJson) {
+                                    generatedProblem = JSON.parse(cleanJson);
+                                    actualModelUsed = fbModel;
+                                }
+                            }
+                        }
+                    } else if (
+                        fbModel.startsWith("groq") ||
+                        fbModel.startsWith("qwen/") ||
+                        fbModel.startsWith("openai/gpt-oss") ||
+                        fbModel.startsWith("allam-")
+                    ) {
+                        const groqKey = customKeys.groq || process.env.GROQ_API_KEY;
+                        if (groqKey) {
+                            const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                    "Authorization": `Bearer ${groqKey}`
+                                },
+                                body: JSON.stringify({
+                                    model: fbModel,
+                                    max_tokens: 8192,
+                                    messages: [{ role: "user", content: systemPrompt }],
+                                    response_format: { type: "json_object" }
+                                })
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data.choices?.[0]?.message?.content) {
+                                    generatedProblem = JSON.parse(data.choices[0].message.content);
+                                    actualModelUsed = fbModel;
+                                }
+                            }
+                        }
+                    }
+                } catch (fbErr) {
+                    console.warn(`Fallback ${fbModel} failed:`, fbErr);
+                }
+            }
+        }
+
+        const normalizedProblems = normalizeProblemSuite(generatedProblem, difficulty, topic);
+        if (normalizedProblems.length === 0) {
             return NextResponse.json({
                 success: false,
-                message: `No active API key configured for model "${model}". Please add your API key in Settings & API Keys to generate challenges.`
+                message: `No active API key configured or quota exhausted for model "${model}". Please try another model or add your API key in Settings.`
             }, { status: 400 });
         }
 
-        // Save challenge to Supabase
+        const primaryProblem = normalizedProblems[0];
+
+        // Save generated problem(s) to Supabase
         try {
-            await supabase.from('problems').insert({
-                title: generatedProblem.title,
-                level: generatedProblem.level,
-                description: generatedProblem.description,
-                examples: generatedProblem.examples,
-                constraints: generatedProblem.constraints,
-                test_cases: generatedProblem.testCases,
-                code_templates: generatedProblem.starterCode,
-                topics: generatedProblem.topics,
-                companies: ["Google", "Meta", "Amazon", "Apple"]
-            });
+            await supabase.from('problems').insert(
+                normalizedProblems.map((prob) => ({
+                    title: prob.title,
+                    level: prob.level,
+                    description: prob.description,
+                    examples: prob.examples,
+                    constraints: prob.constraints,
+                    test_cases: prob.testCases,
+                    code_templates: prob.starterCode,
+                    topics: prob.topics,
+                    companies: prob.companies || ["Google", "Meta", "Amazon", "Apple"]
+                }))
+            );
         } catch (dbErr) {
             console.warn("Supabase record persistence notice:", dbErr);
         }
 
         return NextResponse.json({
             success: true,
-            problem: generatedProblem
+            problem: primaryProblem,
+            problems: normalizedProblems,
+            modelUsed: actualModelUsed,
+            fallbackFrom: actualModelUsed !== model ? model : undefined,
         }, { status: 200 });
 
     } catch (error: any) {

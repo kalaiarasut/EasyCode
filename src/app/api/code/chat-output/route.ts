@@ -2,23 +2,31 @@ import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { performWebSearch } from "@/utils/webSearch";
 import { formatImageMarkdown, formatVideoMarkdown } from "@/utils/mediaGenerator";
+import { getFallbackModelChain, isQuotaOrOverloadError } from "@/utils/modelCatalog";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 const MODEL_NAME_MAP: Record<string, string> = {
-  "gemini-3.6-flash": "Gemini 3.6 Flash",
-  "gemini-3.5-flash": "Gemini 3.5 Flash",
-  "gemini-flash-latest": "Gemini Flash Latest",
   "gemini-3.7-flash": "Gemini 3.7 Flash",
+  "gemini-3.5-flash": "Gemini 3.5 Flash",
+  "gemini-3.5-flash-lite": "Gemini 3.5 Flash Lite",
+  "gemini-3.6-flash": "Gemini 3.6 Flash",
+  "gemini-3.8-flash": "Gemini 3.8 Flash",
+  "gemini-4-hydrogen": "Gemini 4 Hydrogen",
+  "gemini-flash-latest": "Gemini Flash Latest",
+  "gemini-flash-lite-latest": "Gemini Flash Lite Latest",
   "gemini-3.1-pro-preview": "Gemini 3.1 Pro",
-  "gemini-2.0-flash": "Gemini 3.6 Flash",
-  "gemini-2.5-flash": "Gemini 3.6 Flash",
-  "gemini-2.5-pro": "Gemini 3.1 Pro",
+  "gemma-4-31b-it": "Gemma 4 31B",
+  "gemma-4-26b-a4b-it": "Gemma 4 26B A4B",
+  "gemini-2.0-flash": "Gemini 3.5 Flash",
+  "gemini-2.5-flash": "Gemini 3.5 Flash",
+  "gemini-2.5-pro": "Gemini 3.7 Flash",
+  "qwen/qwen3.8-27b": "Qwen 3.8 27B",
+  "qwen/qwen3.6-27b": "Qwen 3.6 27B",
   "groq/compound": "Groq Compound (MoE)",
   "groq/compound-mini": "Groq Compound Mini",
-  "qwen/qwen3.6-27b": "Qwen 3.6 27B",
   "openai/gpt-oss-120b": "GPT-OSS 120B",
   "openai/gpt-oss-20b": "GPT-OSS 20B",
   "allam-2-7b": "Allam 2 7B",
@@ -102,15 +110,15 @@ async function resolveWorkingGeminiModel(
 
     // Priority fallback from supported list
     const priorityList = [
-      "gemini-3.6-flash",
-      "gemini-3.5-flash",
-      "gemini-flash-latest",
       "gemini-3.7-flash",
+      "gemini-3.5-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-4-hydrogen",
+      "gemini-flash-latest",
+      "gemini-flash-lite-latest",
       "gemini-3.1-pro-preview",
-      "gemini-2.0-flash",
-      "gemini-1.5-flash",
-      "gemini-pro-latest",
-      "gemini-pro",
     ];
 
     for (const p of priorityList) {
@@ -268,7 +276,7 @@ export async function POST(req: NextRequest) {
 
       const imageMarkdown = formatImageMarkdown(synthesisPrompt, {
         customKeys,
-        model: visualEngine || "pollinations-flux-schnell",
+        model: visualEngine || "pollinations-flux",
       });
       return NextResponse.json(
         {
@@ -384,18 +392,20 @@ export async function POST(req: NextRequest) {
         if (customKeys.deepseek) targetModel = "deepseek-r1";
         else if (customKeys.anthropic) targetModel = "claude-3.7-sonnet";
         else if (customKeys.openai) targetModel = "o3-mini";
+        else if (customKeys.groq || process.env.GROQ_API_KEY)
+          targetModel = "qwen/qwen3.8-27b";
         else if (customKeys.gemini || process.env.GEMINI_API_KEY)
-          targetModel = "gemini-2.0-flash-thinking";
-        else if (customKeys.groq) targetModel = "groq-deepseek-r1-llama-70b";
-        else targetModel = "gemini-2.0-flash";
+          targetModel = "gemini-3.7-flash";
+        else targetModel = "qwen/qwen3.8-27b";
       } else {
         if (customKeys.anthropic) targetModel = "claude-3.7-sonnet";
+        else if (customKeys.groq || process.env.GROQ_API_KEY)
+          targetModel = "qwen/qwen3.8-27b";
         else if (customKeys.gemini || process.env.GEMINI_API_KEY)
-          targetModel = "gemini-2.0-flash";
+          targetModel = "gemini-3.5-flash";
         else if (customKeys.openai) targetModel = "gpt-4o-mini";
-        else if (customKeys.groq) targetModel = "groq-llama-3.3-70b";
         else if (customKeys.kimi) targetModel = "kimi-latest";
-        else targetModel = "gemini-2.0-flash";
+        else targetModel = "qwen/qwen3.8-27b";
       }
     }
 
@@ -454,6 +464,7 @@ CRITICAL LEETCODE / ONLINE JUDGE CODING GUIDELINES:
    - Use concise single-line comments (\`# ...\`) only where necessary to clarify algorithmic state transitions.
    - The code must be immediately ready for direct insertion into the Monaco Editor and direct execution in Judge0.
 2. If the user asks for code or a solution, provide clean, idiomatic code in markdown fenced blocks with explicit language tags (e.g. \`\`\`python, \`\`\`typescript, \`\`\`cpp).
+2b. STRICT PROBLEM-ONLY RULE: If the user asks to generate/create coding problem(s) or algorithm challenge(s) WITHOUT explicitly asking for code, implementation, solution, or explanation, output ONLY the problem statement(s), input/output specifications, examples, and constraints. NEVER include Solution Code, editorial walkthroughs, or answers unless explicitly requested.
 3. If the user asks to debug or review code, point out exact edge cases, bounds issues, or bottlenecks with concrete fixes.
 4. Format mathematical expressions cleanly (e.g. O(N) time, O(1) space, array indices like prices[i], bounds like 0 <= i < n). Avoid raw unparsed LaTeX math markup like $...$.
 5. INTERACTIVE FLOWCHARTS & SYSTEM DIAGRAMS: When the user asks for a flowchart, logic diagram, state transition, sequence diagram, architecture overview, or algorithmic decision tree (or uses \`/flowchart\` / \`/diagram\` or \`@flowchart\`), ALWAYS generate a complete, valid Mermaid diagram wrapped in \`\`\`mermaid ... \`\`\` fenced code blocks. Use modern directional flowcharts (\`flowchart TD\` or \`flowchart LR\`). CRITICAL: ALWAYS enclose every node label in double quotes (e.g. A["Initialize pointers"] --> B{"low <= high"} --> C["mid = low + (high - low) / 2"]). Never place unquoted parentheses or mathematical operations directly inside node brackets.
@@ -489,6 +500,326 @@ CRITICAL LEETCODE / ONLINE JUDGE CODING GUIDELINES:
      :::memory-saved{"id": "${Date.now()}", "content": "<Refined high-quality memory>", "category": "Goal"|"Language"|"Topic"|"Style"}:::
    - Follow it with a concise confirmation explaining what has been committed to memory and how it will tailor all future sessions.`;
 
+function getDisplayModelName(modelId: string): string {
+  return MODEL_NAME_MAP[modelId] || modelId;
+}
+
+async function executeModelOnce(params: {
+  modelId: string;
+  systemPrompt: string;
+  customKeys: Record<string, string>;
+  stream: boolean;
+  onChunk?: (text: string) => void;
+  onStage?: (verb: string, phase: string) => void;
+}): Promise<string> {
+  const { modelId, systemPrompt, customKeys, stream, onChunk, onStage } = params;
+  const resolvedName = getDisplayModelName(modelId);
+
+  // 1. Google Gemini
+  if (modelId.startsWith("gemini") || modelId.startsWith("gemma")) {
+    const geminiKey = customKeys.gemini || process.env.GEMINI_API_KEY;
+    if (!geminiKey || geminiKey.trim().length < 5) {
+      throw new Error(
+        "Gemini API key is not configured. Please add your Gemini API key in Settings or set GEMINI_API_KEY in your .env file."
+      );
+    }
+
+    onStage?.("Synthesizing", "synthesis");
+
+    const { modelName: activeGeminiModel, error: geminiResolveErr } = await resolveWorkingGeminiModel(
+      geminiKey,
+      modelId
+    );
+    if (!activeGeminiModel) {
+      throw new Error(geminiResolveErr || "No working Gemini model available for this API key.");
+    }
+
+    const ai = new GoogleGenAI({ apiKey: geminiKey });
+    let fullText = "";
+
+    if (stream) {
+      try {
+        const streamResult = await ai.models.generateContentStream({
+          model: activeGeminiModel,
+          contents: systemPrompt,
+        });
+        for await (const chunk of streamResult) {
+          const chunkText = chunk.text || "";
+          if (chunkText) {
+            fullText += chunkText;
+            onChunk?.(chunkText);
+          }
+        }
+      } catch (sdkErr: any) {
+        if (fullText.trim()) return fullText;
+        const restRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${activeGeminiModel}:generateContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: systemPrompt }] }],
+            }),
+          }
+        );
+        if (restRes.ok) {
+          const data = await restRes.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (txt) {
+            fullText = txt;
+            onChunk?.(txt);
+          }
+        } else {
+          const errData = await restRes.json().catch(() => ({}));
+          const rawErrMsg = errData?.error?.message || sdkErr?.message || `Google API error ${restRes.status}`;
+          throw new Error(`HTTP ${restRes.status}: ${rawErrMsg}`);
+        }
+      }
+    } else {
+      try {
+        const result = await ai.models.generateContent({
+          model: activeGeminiModel,
+          contents: systemPrompt,
+        });
+        fullText = result.text || "";
+      } catch (err: any) {
+        const restRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${activeGeminiModel}:generateContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: systemPrompt }] }],
+            }),
+          }
+        );
+        if (restRes.ok) {
+          const data = await restRes.json();
+          fullText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        } else {
+          const errData = await restRes.json().catch(() => ({}));
+          const rawErrMsg = errData?.error?.message || err?.message || `Google API error ${restRes.status}`;
+          throw new Error(`HTTP ${restRes.status}: ${rawErrMsg}`);
+        }
+      }
+    }
+
+    if (!fullText.trim()) {
+      throw new Error(`Failed to generate response from Gemini model ${activeGeminiModel}.`);
+    }
+    return fullText;
+  }
+
+  // 2. Anthropic Claude
+  if (modelId.startsWith("claude")) {
+    const claudeKey = customKeys.anthropic || process.env.ANTHROPIC_API_KEY;
+    if (!claudeKey || claudeKey.trim().length < 5) {
+      throw new Error(
+        "Anthropic Claude API key is not configured. Please add your Anthropic API key in Settings."
+      );
+    }
+
+    let claudeModelName = "claude-3-5-sonnet-20241022";
+    if (modelId.includes("3.7")) claudeModelName = "claude-3-7-sonnet-20250219";
+    else if (modelId.includes("haiku")) claudeModelName = "claude-3-5-haiku-20241022";
+    else if (modelId.includes("opus")) claudeModelName = "claude-3-opus-20240229";
+
+    onStage?.("Clauding", "reasoning");
+
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": claudeKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: claudeModelName,
+        max_tokens: 8192,
+        stream,
+        messages: [{ role: "user", content: systemPrompt }],
+      }),
+    });
+
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(
+        errJson?.error?.message || `Anthropic API error (status ${res.status}): ${res.statusText}`
+      );
+    }
+
+    if (!stream) {
+      const data = await res.json();
+      return data.content?.[0]?.text || "";
+    }
+
+    let fullText = "";
+    if (res.body) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const dataStr = line.replace("data: ", "").trim();
+            if (dataStr === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(dataStr);
+              if (parsed.type === "content_block_delta" && parsed.delta?.text) {
+                fullText += parsed.delta.text;
+                onChunk?.(parsed.delta.text);
+              }
+            } catch {}
+          }
+        }
+      }
+    }
+    return fullText;
+  }
+
+  // 3. OpenAI-compatible providers (Groq, DeepSeek, Kimi, Cloudflare, HuggingFace, Pollinations, Ollama)
+  let endpoint = "https://api.openai.com/v1/chat/completions";
+  let apiKey = customKeys.openai || process.env.OPENAI_API_KEY;
+  let openAiModel = modelId;
+
+  if (modelId.startsWith("deepseek")) {
+    endpoint = "https://api.deepseek.com/v1/chat/completions";
+    apiKey = customKeys.deepseek || process.env.DEEPSEEK_API_KEY || apiKey;
+  } else if (
+    modelId.startsWith("groq") ||
+    modelId.startsWith("qwen/") ||
+    modelId.startsWith("openai/gpt-oss") ||
+    modelId.startsWith("allam-")
+  ) {
+    endpoint = "https://api.groq.com/openai/v1/chat/completions";
+    apiKey = customKeys.groq || process.env.GROQ_API_KEY || apiKey;
+    if (
+      modelId === "groq/compound" ||
+      modelId === "groq/compound-mini" ||
+      modelId.startsWith("qwen/") ||
+      modelId.startsWith("openai/gpt-oss") ||
+      modelId.startsWith("allam-")
+    ) {
+      openAiModel = modelId;
+    } else if (modelId.includes("compound-mini")) {
+      openAiModel = "groq/compound-mini";
+    } else if (modelId.includes("compound")) {
+      openAiModel = "groq/compound";
+    } else {
+      openAiModel = "qwen/qwen3.8-27b";
+    }
+  } else if (modelId.startsWith("kimi") || modelId.startsWith("moonshot")) {
+    endpoint = "https://api.moonshot.cn/v1/chat/completions";
+    apiKey = customKeys.kimi || process.env.MOONSHOT_API_KEY || apiKey;
+  } else if (modelId.startsWith("sambanova")) {
+    endpoint = "https://api.sambanova.ai/v1/chat/completions";
+    apiKey = customKeys.sambanova || process.env.SAMBANOVA_API_KEY;
+    openAiModel = "DeepSeek-R1";
+  } else if (modelId.startsWith("cerebras")) {
+    endpoint = "https://api.cerebras.ai/v1/chat/completions";
+    apiKey = customKeys.cerebras || process.env.CEREBRAS_API_KEY;
+    openAiModel = "llama3.3-70b";
+  } else if (modelId === "ollama-local") {
+    endpoint = "http://localhost:11434/v1/chat/completions";
+    apiKey = "ollama";
+    openAiModel = "llama3";
+  } else if (modelId.startsWith("@cf/") || modelId.includes("cloudflare")) {
+    const cfToken = customKeys.cloudflare || process.env.CLOUDFLARE_API_TOKEN;
+    const cfAccountId = customKeys.cloudflareAccountId || process.env.CLOUDFLARE_ACCOUNT_ID;
+    if (!cfToken || !cfAccountId) {
+      throw new Error("Cloudflare API Token & Account ID are required. Please configure both in Settings.");
+    }
+    endpoint = `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/ai/v1/chat/completions`;
+    apiKey = cfToken;
+    openAiModel = modelId.startsWith("@cf/") ? modelId : "@cf/meta/llama-3.3-70b-instruct";
+  } else if (
+    modelId.startsWith("Qwen/") ||
+    modelId.startsWith("meta-llama/") ||
+    modelId.startsWith("deepseek-ai/") ||
+    modelId.startsWith("mistralai/") ||
+    modelId.startsWith("black-forest-labs/") ||
+    modelId.startsWith("THUDM/") ||
+    (modelId.includes("/") && !modelId.startsWith("groq/") && !modelId.startsWith("openai/") && !modelId.startsWith("@cf/"))
+  ) {
+    endpoint = "https://router.huggingface.co/v1/chat/completions";
+    apiKey = customKeys.huggingface || process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN;
+    openAiModel = modelId;
+  } else if (modelId.startsWith("pollinations")) {
+    endpoint = "https://gen.pollinations.ai/v1/chat/completions";
+    apiKey = customKeys.pollinations || process.env.POLLINATIONS_API_KEY || "dummy";
+    openAiModel = "openai";
+  }
+
+  if (!apiKey || apiKey.trim().length < 5) {
+    throw new Error(`API key for ${resolvedName} is not configured. Please add your key in Settings.`);
+  }
+
+  onStage?.("Synthesizing", "synthesis");
+
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: openAiModel,
+      messages: [{ role: "user", content: systemPrompt }],
+      temperature: 0.4,
+      ...(stream ? { stream: true } : {}),
+    }),
+  });
+
+  if (!res.ok) {
+    const errJson = await res.json().catch(() => ({}));
+    throw new Error(
+      `HTTP ${res.status}: ${errJson?.error?.message || `${resolvedName} API error (${res.statusText})`}`
+    );
+  }
+
+  if (!stream) {
+    const data = await res.json();
+    return data.choices?.[0]?.message?.content || "";
+  }
+
+  let fullText = "";
+  if (res.body) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+      for (const line of lines) {
+        if (line.startsWith("data: ")) {
+          const dataStr = line.replace("data: ", "").trim();
+          if (dataStr === "[DONE]") continue;
+          try {
+            const parsed = JSON.parse(dataStr);
+            const delta = parsed.choices?.[0]?.delta?.content;
+            if (delta) {
+              fullText += delta;
+              onChunk?.(delta);
+            }
+          } catch {}
+        }
+      }
+    }
+  }
+  return fullText;
+}
+
+    const hasGeminiKey = Boolean((customKeys.gemini || process.env.GEMINI_API_KEY || "").trim().length > 5);
+    const hasGroqKey = Boolean((customKeys.groq || process.env.GROQ_API_KEY || "").trim().length > 5);
+
     // STREAMING SSE RESPONSE (When stream === true)
     if (stream) {
       const encoder = new TextEncoder();
@@ -505,279 +836,69 @@ CRITICAL LEETCODE / ONLINE JUDGE CODING GUIDELINES:
             sendEvent({ type: "thinking_stage", verb: initialVerb, phase: "intake" });
 
             let fullText = "";
+            let usedModelId = targetModel;
+            let rateLimitedModelId: string | undefined;
+            let fallbackFromModel: string | undefined;
 
-            // 1. Google Gemini Streaming
-            if (targetModel.startsWith("gemini")) {
-              const geminiKey = customKeys.gemini || process.env.GEMINI_API_KEY;
-              if (!geminiKey || geminiKey.trim().length < 5) {
-                throw new Error(
-                  "Gemini API key is not configured. Please add your Gemini API key in Settings or set GEMINI_API_KEY in your .env file."
-                );
-              }
+            const tryOrder = [targetModel, ...getFallbackModelChain(targetModel, hasGeminiKey, hasGroqKey)];
+            let lastError: any = null;
 
-              sendEvent({ type: "thinking_stage", verb: "Synthesizing", phase: "synthesis" });
-
-              // Resolve verified working model for this user's API key
-              const { modelName: activeGeminiModel, error: geminiResolveErr } = await resolveWorkingGeminiModel(geminiKey, targetModel);
-
-              if (!activeGeminiModel) {
-                throw new Error(geminiResolveErr || "No working Gemini model available for this API key.");
-              }
-
-              const ai = new GoogleGenAI({ apiKey: geminiKey });
+            for (let idx = 0; idx < tryOrder.length; idx++) {
+              const candidate = tryOrder[idx];
+              let candidateEmitted = false;
               try {
-                const streamResult = await ai.models.generateContentStream({
-                  model: activeGeminiModel,
-                  contents: systemPrompt,
+                if (idx > 0) {
+                  sendEvent({
+                    type: "fallback",
+                    fromModel: targetModel,
+                    toModel: candidate,
+                    toModelName: getDisplayModelName(candidate),
+                    rateLimitedModel: rateLimitedModelId,
+                  });
+                }
+
+                fullText = await executeModelOnce({
+                  modelId: candidate,
+                  systemPrompt,
+                  customKeys,
+                  stream: true,
+                  onStage: (verb, phase) => sendEvent({ type: "thinking_stage", verb, phase }),
+                  onChunk: (text) => {
+                    candidateEmitted = true;
+                    sendEvent({ type: "chunk", text });
+                  },
                 });
 
-                for await (const chunk of streamResult) {
-                  const chunkText = chunk.text || "";
-                  if (chunkText) {
-                    fullText += chunkText;
-                    sendEvent({ type: "chunk", text: chunkText });
-                  }
+                usedModelId = candidate;
+                if (idx > 0) fallbackFromModel = targetModel;
+                lastError = null;
+                break;
+              } catch (err: any) {
+                lastError = err;
+                const { isQuotaError, isRateLimit } = isQuotaOrOverloadError(err);
+                if (isRateLimit && !rateLimitedModelId) {
+                  rateLimitedModelId = candidate;
                 }
-              } catch (sdkErr: any) {
-                console.warn(`Gemini SDK stream failed with ${activeGeminiModel}, attempting direct REST stream...`, sdkErr?.message || sdkErr);
-                // Try direct REST endpoint
-                const restRes = await fetch(
-                  `https://generativelanguage.googleapis.com/v1beta/models/${activeGeminiModel}:generateContent?key=${geminiKey}`,
-                  {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      contents: [{ parts: [{ text: systemPrompt }] }],
-                    }),
-                  }
-                );
-                if (restRes.ok) {
-                  const data = await restRes.json();
-                  const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-                  if (txt) {
-                    fullText = txt;
-                    sendEvent({ type: "chunk", text: txt });
-                  }
-                } else {
-                  const errData = await restRes.json().catch(() => ({}));
-                  const rawErrMsg = errData?.error?.message || sdkErr?.message || `Google API error ${restRes.status}`;
-                  const isRateLimit = restRes.status === 429 || rawErrMsg.includes("RESOURCE_EXHAUSTED") || rawErrMsg.includes("quota");
-                  if (isRateLimit) {
-                    if (!customKeys.gemini) {
-                      throw new Error(
-                        "EasyCode's shared Gemini free access is experiencing high traffic / rate limits. You can paste your own free Gemini API key in Settings -> API Keys for uninterrupted dedicated access, or retry in a few seconds."
-                      );
-                    } else {
-                      throw new Error(
-                        "Your custom Gemini API key hit a rate limit or quota constraint from Google AI Studio. Please check your quota in Google AI Studio or try again shortly."
-                      );
-                    }
-                  }
-                  throw new Error(rawErrMsg);
+                if (candidateEmitted || !isQuotaError) {
+                  throw err;
                 }
-              }
-
-              if (!fullText.trim()) {
-                throw new Error(`Failed to generate response from Gemini model ${activeGeminiModel}.`);
+                console.warn(`Model ${candidate} hit quota/load error, trying fallback...`, err?.message);
               }
             }
 
-            // 2. Anthropic Claude Streaming
-            else if (targetModel.startsWith("claude")) {
-              const claudeKey = customKeys.anthropic || process.env.ANTHROPIC_API_KEY;
-              if (!claudeKey || claudeKey.trim().length < 5) {
-                throw new Error(
-                  "Anthropic Claude API key is not configured. Please add your Anthropic API key in Settings."
-                );
-              }
-
-              let claudeModelName = "claude-3-5-sonnet-20241022";
-              if (targetModel.includes("3.7")) claudeModelName = "claude-3-7-sonnet-20250219";
-              else if (targetModel.includes("haiku")) claudeModelName = "claude-3-5-haiku-20241022";
-              else if (targetModel.includes("opus")) claudeModelName = "claude-3-opus-20240229";
-
-              sendEvent({ type: "thinking_stage", verb: "Clauding", phase: "reasoning" });
-
-              const res = await fetch("https://api.anthropic.com/v1/messages", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "x-api-key": claudeKey,
-                  "anthropic-version": "2023-06-01",
-                },
-                body: JSON.stringify({
-                  model: claudeModelName,
-                  max_tokens: 8192,
-                  stream: true,
-                  messages: [{ role: "user", content: systemPrompt }],
-                }),
-              });
-
-              if (!res.ok) {
-                const errJson = await res.json().catch(() => ({}));
-                throw new Error(
-                  errJson?.error?.message || `Anthropic API error (status ${res.status}): ${res.statusText}`
-                );
-              }
-
-              if (res.body) {
-                const reader = res.body.getReader();
-                const decoder = new TextDecoder();
-                let buffer = "";
-
-                while (true) {
-                  const { done, value } = await reader.read();
-                  if (done) break;
-                  buffer += decoder.decode(value, { stream: true });
-                  const lines = buffer.split("\n");
-                  buffer = lines.pop() || "";
-
-                  for (const line of lines) {
-                    if (line.startsWith("data: ")) {
-                      const dataStr = line.replace("data: ", "").trim();
-                      if (dataStr === "[DONE]") continue;
-                      try {
-                        const parsed = JSON.parse(dataStr);
-                        if (parsed.type === "content_block_delta" && parsed.delta?.text) {
-                          fullText += parsed.delta.text;
-                          sendEvent({ type: "chunk", text: parsed.delta.text });
-                        }
-                      } catch (e) {}
-                    }
-                  }
-                }
-              }
+            if (lastError) {
+              throw lastError;
             }
 
-            // 3. OpenAI & Compatible Providers (DeepSeek, Groq, Kimi, Moonshot, Cerebras, Ollama)
-            else {
-              let endpoint = "https://api.openai.com/v1/chat/completions";
-              let apiKey = customKeys.openai || process.env.OPENAI_API_KEY;
-              let openAiModel = targetModel;
-
-              if (targetModel.startsWith("deepseek")) {
-                endpoint = "https://api.deepseek.com/v1/chat/completions";
-                apiKey = customKeys.deepseek || process.env.DEEPSEEK_API_KEY || apiKey;
-              } else if (
-                targetModel.startsWith("groq") ||
-                targetModel.startsWith("qwen/") ||
-                targetModel.startsWith("openai/gpt-oss") ||
-                targetModel.startsWith("allam-")
-              ) {
-                endpoint = "https://api.groq.com/openai/v1/chat/completions";
-                apiKey = customKeys.groq || process.env.GROQ_API_KEY || apiKey;
-                if (targetModel === "groq/compound" || targetModel === "groq/compound-mini" || targetModel.startsWith("qwen/") || targetModel.startsWith("openai/gpt-oss") || targetModel.startsWith("allam-")) {
-                  openAiModel = targetModel;
-                } else if (targetModel.includes("compound-mini")) {
-                  openAiModel = "groq/compound-mini";
-                } else if (targetModel.includes("compound")) {
-                  openAiModel = "groq/compound";
-                } else if (targetModel.includes("qwen")) {
-                  openAiModel = "qwen/qwen3.6-27b";
-                } else {
-                  openAiModel = "groq/compound";
-                }
-              } else if (targetModel.startsWith("kimi") || targetModel.startsWith("moonshot")) {
-                endpoint = "https://api.moonshot.cn/v1/chat/completions";
-                apiKey = customKeys.kimi || process.env.MOONSHOT_API_KEY || apiKey;
-              } else if (targetModel.startsWith("sambanova")) {
-                endpoint = "https://api.sambanova.ai/v1/chat/completions";
-                apiKey = customKeys.sambanova || process.env.SAMBANOVA_API_KEY;
-                openAiModel = "DeepSeek-R1";
-              } else if (targetModel.startsWith("cerebras")) {
-                endpoint = "https://api.cerebras.ai/v1/chat/completions";
-                apiKey = customKeys.cerebras || process.env.CEREBRAS_API_KEY;
-                openAiModel = "llama3.3-70b";
-              } else if (targetModel === "ollama-local") {
-                endpoint = "http://localhost:11434/v1/chat/completions";
-                apiKey = "ollama";
-                openAiModel = "llama3";
-              } else if (targetModel.startsWith("@cf/") || targetModel.includes("cloudflare")) {
-                const cfToken = customKeys.cloudflare || process.env.CLOUDFLARE_API_TOKEN;
-                const cfAccountId = customKeys.cloudflareAccountId || process.env.CLOUDFLARE_ACCOUNT_ID;
-                if (!cfToken || !cfAccountId) {
-                  throw new Error("Cloudflare API Token & Account ID are required. Please configure both in Settings.");
-                }
-                endpoint = `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/ai/v1/chat/completions`;
-                apiKey = cfToken;
-              } else if (
-                targetModel.startsWith("Qwen/") ||
-                targetModel.startsWith("meta-llama/") ||
-                targetModel.startsWith("deepseek-ai/") ||
-                targetModel.startsWith("mistralai/") ||
-                targetModel.startsWith("black-forest-labs/") ||
-                targetModel.startsWith("THUDM/") ||
-                (targetModel.includes("/") && !targetModel.startsWith("groq/") && !targetModel.startsWith("openai/") && !targetModel.startsWith("@cf/"))
-              ) {
-                endpoint = "https://router.huggingface.co/hf-inference/v1/chat/completions";
-                apiKey = customKeys.huggingface || process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN;
-                openAiModel = targetModel;
-              } else if (targetModel.startsWith("pollinations")) {
-                endpoint = "https://text.pollinations.ai/openai/chat/completions";
-                apiKey = customKeys.pollinations || process.env.POLLINATIONS_API_KEY || "dummy";
-                openAiModel = "openai";
-              }
-
-              if (!apiKey || apiKey.trim().length < 5) {
-                throw new Error(
-                  `API key for ${resolvedName} is not configured. Please add your key in Settings.`
-                );
-              }
-
-              sendEvent({ type: "thinking_stage", verb: "Synthesizing", phase: "synthesis" });
-
-              const res = await fetch(endpoint, {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${apiKey}`,
-                },
-                body: JSON.stringify({
-                  model: openAiModel,
-                  messages: [{ role: "user", content: systemPrompt }],
-                  temperature: 0.4,
-                  stream: true,
-                }),
-              });
-
-              if (!res.ok) {
-                const errJson = await res.json().catch(() => ({}));
-                throw new Error(
-                  errJson?.error?.message || `${resolvedName} API error (status ${res.status}): ${res.statusText}`
-                );
-              }
-
-              if (res.body) {
-                const reader = res.body.getReader();
-                const decoder = new TextDecoder();
-                let buffer = "";
-
-                while (true) {
-                  const { done, value } = await reader.read();
-                  if (done) break;
-                  buffer += decoder.decode(value, { stream: true });
-                  const lines = buffer.split("\n");
-                  buffer = lines.pop() || "";
-
-                  for (const line of lines) {
-                    if (line.startsWith("data: ")) {
-                      const dataStr = line.replace("data: ", "").trim();
-                      if (dataStr === "[DONE]") continue;
-                      try {
-                        const parsed = JSON.parse(dataStr);
-                        const delta = parsed.choices?.[0]?.delta?.content;
-                        if (delta) {
-                          fullText += delta;
-                          sendEvent({ type: "chunk", text: delta });
-                        }
-                      } catch (e) {}
-                    }
-                  }
-                }
-              }
-            }
-
-            sendEvent({ type: "done", modelUsed: resolvedName, output: fullText });
+            sendEvent({
+              type: "done",
+              modelUsed: getDisplayModelName(usedModelId),
+              actualModelId: usedModelId,
+              fallbackFrom: fallbackFromModel,
+              rateLimitedModel: rateLimitedModelId,
+              isRateLimited: Boolean(rateLimitedModelId),
+              output: fullText,
+            });
             controller.close();
           } catch (err: any) {
             const errorMsg =
@@ -805,179 +926,43 @@ CRITICAL LEETCODE / ONLINE JUDGE CODING GUIDELINES:
       });
     }
 
-    // NON-STREAMING JSON PATH
+    // NON-STREAMING JSON PATH WITH AUTOMATIC QUOTA FALLBACK
     let responseText = "";
-    let rateLimited = false;
+    let usedModelId = targetModel;
+    let rateLimitedModelId: string | undefined;
+    let fallbackFromModel: string | undefined;
 
-    if (targetModel.startsWith("gemini")) {
-      const geminiKey = customKeys.gemini || process.env.GEMINI_API_KEY;
-      if (!geminiKey || geminiKey.trim().length < 5) {
-        throw new Error(
-          "Gemini API key is not configured. Please add your Gemini API key in Settings or set GEMINI_API_KEY in your .env file."
-        );
-      }
+    const tryOrder = [targetModel, ...getFallbackModelChain(targetModel, hasGeminiKey, hasGroqKey)];
+    let lastError: any = null;
 
-      const { modelName: activeGeminiModel, error: geminiResolveErr } = await resolveWorkingGeminiModel(geminiKey, targetModel);
-
-      if (!activeGeminiModel) {
-        throw new Error(geminiResolveErr || "No working Gemini model available for this API key.");
-      }
-
-      const ai = new GoogleGenAI({ apiKey: geminiKey });
+    for (let idx = 0; idx < tryOrder.length; idx++) {
+      const candidate = tryOrder[idx];
       try {
-        const result = await ai.models.generateContent({
-          model: activeGeminiModel,
-          contents: systemPrompt,
+        responseText = await executeModelOnce({
+          modelId: candidate,
+          systemPrompt,
+          customKeys,
+          stream: false,
         });
-        responseText = result.text || "";
+        usedModelId = candidate;
+        if (idx > 0) fallbackFromModel = targetModel;
+        lastError = null;
+        break;
       } catch (err: any) {
-        if (err?.status === 429 || String(err).includes("429") || String(err).includes("quota")) {
-          rateLimited = true;
+        lastError = err;
+        const { isQuotaError, isRateLimit } = isQuotaOrOverloadError(err);
+        if (isRateLimit && !rateLimitedModelId) {
+          rateLimitedModelId = candidate;
         }
-        // Fallback to direct REST endpoint
-        try {
-          const restRes = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${activeGeminiModel}:generateContent?key=${geminiKey}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: systemPrompt }] }],
-              }),
-            }
-          );
-          if (restRes.ok) {
-            const data = await restRes.json();
-            responseText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          } else {
-            const errData = await restRes.json().catch(() => ({}));
-            throw new Error(errData?.error?.message || err?.message || `Google API error ${restRes.status}`);
-          }
-        } catch (restErr: any) {
-          throw restErr || err;
+        if (!isQuotaError) {
+          throw err;
         }
+        console.warn(`Non-stream model ${candidate} hit quota/load error, trying fallback...`, err?.message);
       }
+    }
 
-      if (!responseText.trim()) {
-        throw new Error(`Failed to generate response from Gemini model ${activeGeminiModel}.`);
-      }
-    } else if (targetModel.startsWith("claude")) {
-      const claudeKey = customKeys.anthropic || process.env.ANTHROPIC_API_KEY;
-      if (!claudeKey || claudeKey.trim().length < 5) {
-        throw new Error(
-          "Anthropic Claude API key is not configured. Please add your Anthropic API key in Settings."
-        );
-      }
-
-      let claudeModelName = "claude-3-5-sonnet-20241022";
-      if (targetModel.includes("3.7")) claudeModelName = "claude-3-7-sonnet-20250219";
-      else if (targetModel.includes("haiku")) claudeModelName = "claude-3-5-haiku-20241022";
-      else if (targetModel.includes("opus")) claudeModelName = "claude-3-opus-20240229";
-
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": claudeKey,
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: claudeModelName,
-          max_tokens: 8192,
-          messages: [{ role: "user", content: systemPrompt }],
-        }),
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(
-          errJson?.error?.message || `Anthropic API error (status ${res.status}): ${res.statusText}`
-        );
-      }
-
-      const data = await res.json();
-      responseText = data.content?.[0]?.text || "";
-    } else {
-      let endpoint = "https://api.openai.com/v1/chat/completions";
-      let apiKey = customKeys.openai || process.env.OPENAI_API_KEY;
-      let openAiModel = targetModel;
-
-      if (targetModel.startsWith("deepseek")) {
-        endpoint = "https://api.deepseek.com/v1/chat/completions";
-        apiKey = customKeys.deepseek || process.env.DEEPSEEK_API_KEY || apiKey;
-      } else if (
-        targetModel.startsWith("groq") ||
-        targetModel.startsWith("qwen/") ||
-        targetModel.startsWith("openai/gpt-oss") ||
-        targetModel.startsWith("allam-")
-      ) {
-        endpoint = "https://api.groq.com/openai/v1/chat/completions";
-        apiKey = customKeys.groq || process.env.GROQ_API_KEY || apiKey;
-        if (targetModel === "groq/compound" || targetModel === "groq/compound-mini" || targetModel.startsWith("qwen/") || targetModel.startsWith("openai/gpt-oss") || targetModel.startsWith("allam-")) {
-          openAiModel = targetModel;
-        } else if (targetModel.includes("compound-mini")) {
-          openAiModel = "groq/compound-mini";
-        } else if (targetModel.includes("compound")) {
-          openAiModel = "groq/compound";
-        } else if (targetModel.includes("qwen")) {
-          openAiModel = "qwen/qwen3.6-27b";
-        } else {
-          openAiModel = "groq/compound";
-        }
-      } else if (targetModel.startsWith("kimi") || targetModel.startsWith("moonshot")) {
-        endpoint = "https://api.moonshot.cn/v1/chat/completions";
-        apiKey = customKeys.kimi || process.env.MOONSHOT_API_KEY || apiKey;
-      } else if (targetModel.startsWith("@cf/") || targetModel.includes("cloudflare")) {
-        const cfToken = customKeys.cloudflare || process.env.CLOUDFLARE_API_TOKEN;
-        const cfAccountId = customKeys.cloudflareAccountId || process.env.CLOUDFLARE_ACCOUNT_ID;
-        if (!cfToken || !cfAccountId) {
-          throw new Error("Cloudflare API Token & Account ID are required. Please configure both in Settings.");
-        }
-        endpoint = `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/ai/v1/chat/completions`;
-        apiKey = cfToken;
-        openAiModel = targetModel.startsWith("@cf/") ? targetModel : "@cf/meta/llama-3.3-70b-instruct";
-      } else if (
-        targetModel.startsWith("Qwen/") ||
-        targetModel.startsWith("meta-llama/") ||
-        targetModel.startsWith("deepseek-ai/") ||
-        targetModel.startsWith("mistralai/") ||
-        targetModel.startsWith("black-forest-labs/") ||
-        targetModel.startsWith("THUDM/") ||
-        (targetModel.includes("/") && !targetModel.startsWith("groq/") && !targetModel.startsWith("openai/") && !targetModel.startsWith("@cf/"))
-      ) {
-        endpoint = "https://router.huggingface.co/hf-inference/v1/chat/completions";
-        apiKey = customKeys.huggingface || process.env.HUGGINGFACE_API_KEY || process.env.HF_TOKEN;
-        openAiModel = targetModel;
-      }
-
-      if (!apiKey || apiKey.trim().length < 5) {
-        throw new Error(
-          `API key for ${resolvedName} is not configured. Please add your key in Settings.`
-        );
-      }
-
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: openAiModel,
-          messages: [{ role: "user", content: systemPrompt }],
-          temperature: 0.4,
-        }),
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(
-          errJson?.error?.message || `${resolvedName} API error (status ${res.status}): ${res.statusText}`
-        );
-      }
-
-      const data = await res.json();
-      responseText = data.choices?.[0]?.message?.content || "";
+    if (lastError) {
+      throw lastError;
     }
 
     return NextResponse.json(
@@ -985,9 +970,11 @@ CRITICAL LEETCODE / ONLINE JUDGE CODING GUIDELINES:
         success: true,
         message: "Generated output successfully",
         output: responseText,
-        modelUsed: resolvedName,
-        isRateLimited: rateLimited,
-        rateLimitedModel: rateLimited ? targetModel : undefined,
+        modelUsed: getDisplayModelName(usedModelId),
+        actualModelId: usedModelId,
+        fallbackFrom: fallbackFromModel,
+        isRateLimited: Boolean(rateLimitedModelId),
+        rateLimitedModel: rateLimitedModelId,
         suggestedVerb: initialVerb,
       },
       { status: 200 }

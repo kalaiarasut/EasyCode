@@ -76,6 +76,7 @@ import { BUILT_IN_SKILLS, DEFAULT_AI_RULES, AiSkill, AiRule } from "@/types/skil
 import { ALL_VISUAL_ENGINES, VisualEngineItem } from "@/utils/mediaGenerator";
 import { cleanModelName } from "@/utils/cleanModelName";
 import { getAllModelsForProvider, getEnabledModelIds } from "@/utils/customModelRegistry";
+import { sortGeminiModels, sortGroqModels, buildDynamicModelMeta } from "@/utils/modelCatalog";
 import AudioRecordingVisualizer from "@/components/common/AudioRecordingVisualizer";
 import {
   exportAsHtmlPresentation,
@@ -198,18 +199,24 @@ interface ModelDefinition {
 }
 
 const ALL_MODELS: ModelDefinition[] = [
-  // 1. Moonshot AI (Kimi)
+  // 1. Google DeepMind (Ranked: 3.7 Flash, 3.5 Flash, 3.5 Flash Lite at top)
+  { id: "gemini-3.7-flash", name: "Gemini 3.7 Flash", provider: "Google", category: "Reasoning", badge: "Hybrid CoT", contextWindow: "1M tokens", requiredKey: "gemini" },
+  { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash", provider: "Google", category: "Speed", badge: "Fast", contextWindow: "1M tokens", requiredKey: "gemini" },
+  { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", provider: "Google", category: "Speed", badge: "Ultra Lite", contextWindow: "1M tokens", requiredKey: "gemini" },
+  { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "Google", category: "Frontier", badge: "Latest Flash", contextWindow: "1M tokens", requiredKey: "gemini" },
+  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", provider: "Google", category: "Frontier", badge: "Flagship", contextWindow: "1M tokens", requiredKey: "gemini" },
+
+  // 2. Groq LPUs (Ranked: Qwen latest 1st, then the rest)
+  { id: "qwen/qwen3.8-27b", name: "Qwen 3.8 27B", provider: "Groq", category: "Reasoning", badge: "Latest Qwen", contextWindow: "128k tokens", requiredKey: "groq" },
+  { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B", provider: "Groq", category: "Frontier", badge: "Flagship", contextWindow: "128k tokens", requiredKey: "groq" },
+  { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B", provider: "Groq", category: "Speed", badge: "Fast", contextWindow: "128k tokens", requiredKey: "groq" },
+  { id: "allam-2-7b", name: "Allam 2 7B", provider: "Groq", category: "Speed", badge: "Multilingual", contextWindow: "32k tokens", requiredKey: "groq" },
+
+  // 3. Moonshot AI (Kimi)
   { id: "kimi-latest", name: "Kimi Latest", provider: "Moonshot AI", category: "Reasoning", badge: "Long Context", contextWindow: "128k tokens", requiredKey: "kimi" },
   { id: "moonshot-v1-32k", name: "Moonshot v1 32k", provider: "Moonshot AI", category: "Reasoning", badge: "Fast", contextWindow: "32k tokens", requiredKey: "kimi" },
   { id: "moonshot-v1-128k", name: "Moonshot v1 128k", provider: "Moonshot AI", category: "Reasoning", badge: "128k Context", contextWindow: "128k tokens", requiredKey: "kimi" },
   { id: "moonshot-v1-8k", name: "Moonshot v1 8k", provider: "Moonshot AI", category: "Speed", badge: "Fast", contextWindow: "8k tokens", requiredKey: "kimi" },
-
-  // 2. Google DeepMind
-  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", provider: "Google", category: "Frontier", badge: "Flagship", contextWindow: "1M tokens", requiredKey: "gemini" },
-  { id: "gemini-3.5-flash", name: "Gemini 3.5 Flash", provider: "Google", category: "Speed", badge: "Speed", contextWindow: "1M tokens", requiredKey: "gemini" },
-  { id: "gemini-flash-latest", name: "Gemini Flash Latest", provider: "Google", category: "Speed", badge: "Fast", contextWindow: "1M tokens", requiredKey: "gemini" },
-  { id: "gemini-3.7-flash", name: "Gemini 3.7 Flash", provider: "Google", category: "Reasoning", badge: "Hybrid CoT", contextWindow: "1M tokens", requiredKey: "gemini" },
-  { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", provider: "Google", category: "Frontier", badge: "2M Context", contextWindow: "2M tokens", requiredKey: "gemini" },
 
   // 3. OpenAI
   { id: "o3-mini", name: "o3-mini", provider: "OpenAI", category: "Reasoning", badge: "STEM SOTA", contextWindow: "128k tokens", requiredKey: "openai" },
@@ -228,14 +235,6 @@ const ALL_MODELS: ModelDefinition[] = [
   { id: "deepseek-r1", name: "DeepSeek R1", provider: "DeepSeek", category: "Reasoning", badge: "Reasoning SOTA", contextWindow: "64k tokens", requiredKey: "deepseek" },
   { id: "deepseek-v3", name: "DeepSeek V3", provider: "DeepSeek", category: "Coding", badge: "671B MoE", contextWindow: "64k tokens", requiredKey: "deepseek" },
   { id: "deepseek-coder-v2", name: "DeepSeek Coder V2", provider: "DeepSeek", category: "Coding", badge: "338+ Langs", contextWindow: "128k tokens", requiredKey: "deepseek" },
-
-  // 6. Groq LPUs
-  { id: "groq/compound", name: "Groq Compound (MoE)", provider: "Groq", category: "Speed", badge: "Ultra Fast", contextWindow: "128k tokens", requiredKey: "groq" },
-  { id: "groq/compound-mini", name: "Groq Compound Mini", provider: "Groq", category: "Speed", badge: "Instant", contextWindow: "128k tokens", requiredKey: "groq" },
-  { id: "qwen/qwen3.6-27b", name: "Qwen 3.6 27B", provider: "Groq", category: "Reasoning", badge: "Deep CoT", contextWindow: "32k tokens", requiredKey: "groq" },
-  { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B", provider: "Groq", category: "Frontier", badge: "Flagship", contextWindow: "128k tokens", requiredKey: "groq" },
-  { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B", provider: "Groq", category: "Speed", badge: "Fast", contextWindow: "128k tokens", requiredKey: "groq" },
-  { id: "allam-2-7b", name: "Allam 2 7B", provider: "Groq", category: "Speed", badge: "Multilingual", contextWindow: "32k tokens", requiredKey: "groq" },
 
   // 7. Alibaba Cloud (Qwen)
   { id: "qwen-2.5-coder-32b", name: "Qwen 2.5 Coder 32B", provider: "Alibaba Cloud", category: "Coding", badge: "Open Champion", contextWindow: "128k tokens", requiredKey: "qwen" },
@@ -307,9 +306,9 @@ export default function AiWorkspace() {
   const [activeView, setActiveView] = useState<"chat" | "settings">("chat");
   const [activeModel, setActiveModel] = useState<string>(() => {
     try {
-      return typeof window !== "undefined" ? localStorage.getItem("easycode_last_active_model") || "" : "";
+      return typeof window !== "undefined" ? localStorage.getItem("easycode_last_active_model") || "qwen/qwen3.8-27b" : "qwen/qwen3.8-27b";
     } catch (e) {
-      return "";
+      return "qwen/qwen3.8-27b";
     }
   });
   const [serverHostedKeys, setServerHostedKeys] = useState<Record<string, boolean>>({});
@@ -758,23 +757,21 @@ export default function AiWorkspace() {
   const [rateLimitedModels, setRateLimitedModels] = useState<Set<string>>(new Set());
   const [verifiedModelsByProvider, setVerifiedModelsByProvider] = useState<Record<string, string[]>>({});
 
-  // Verify models dynamically against provider APIs
+  // Verify models dynamically against provider APIs (including server-hosted keys)
   useEffect(() => {
-    if (Object.keys(apiKeys).length > 0) {
-      fetch("/api/models/available", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customKeys: apiKeys }),
+    fetch("/api/models/available", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customKeys: apiKeys }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success && data.availableByProvider) {
+          setVerifiedModelsByProvider(data.availableByProvider);
+        }
       })
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.success && data.availableByProvider) {
-            setVerifiedModelsByProvider(data.availableByProvider);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [apiKeys]);
+      .catch(() => {});
+  }, [apiKeys, serverHostedKeys]);
 
   // Helper: Is a model available based strictly on valid key, verified status, and not rate limited?
   const isModelAvailable = (model: ModelDefinition): boolean => {
@@ -788,9 +785,8 @@ export default function AiWorkspace() {
     if (verifiedModelsByProvider[model.requiredKey]) {
       const activeList = verifiedModelsByProvider[model.requiredKey];
       if (activeList.length === 0) return false;
-      if (model.requiredKey === "gemini") {
-        const cleanId = model.id.replace("-exp", "").replace("-latest", "");
-        return activeList.some((m) => m.includes(cleanId) || cleanId.includes(m) || m.includes("gemini"));
+      if (model.requiredKey === "gemini" || model.requiredKey === "groq") {
+        return activeList.includes(model.id);
       }
     }
     return true;
@@ -804,14 +800,49 @@ export default function AiWorkspace() {
     return () => window.removeEventListener("easycode_models_updated", handleUpdate);
   }, []);
 
-  // List of ONLY available models (configured with verified keys and not rate limited)
+  // List of ONLY available models (configured with verified quota-checked keys and ranked)
   const availableModelsList = useMemo(() => {
-    // 1. Get models from other providers
+    const hasProviderKey = (providerKey: string) => {
+      const keyVal = apiKeys[providerKey];
+      return Boolean((keyVal && typeof keyVal === "string" && keyVal.trim().length > 5) || serverHostedKeys[providerKey]);
+    };
+
+    // 1. Dynamic quota-verified Gemini models (3.7 Flash, 3.5 Flash, 3.5 Flash Lite pinned at top)
+    let geminiModels: ModelDefinition[] = [];
+    if (hasProviderKey("gemini")) {
+      const verifiedGemini = verifiedModelsByProvider.gemini;
+      if (Array.isArray(verifiedGemini)) {
+        geminiModels = sortGeminiModels(verifiedGemini)
+          .filter((id) => !rateLimitedModels.has(id))
+          .map((id) => buildDynamicModelMeta("gemini", id));
+      } else {
+        geminiModels = ALL_MODELS.filter((m) => m.requiredKey === "gemini" && !rateLimitedModels.has(m.id));
+      }
+    }
+
+    // 2. Dynamic Groq models (latest Qwen ranked 1st, then the rest)
+    let groqModels: ModelDefinition[] = [];
+    if (hasProviderKey("groq")) {
+      const verifiedGroq = verifiedModelsByProvider.groq;
+      if (Array.isArray(verifiedGroq)) {
+        groqModels = sortGroqModels(verifiedGroq)
+          .filter((id) => !rateLimitedModels.has(id))
+          .map((id) => buildDynamicModelMeta("groq", id));
+      } else {
+        groqModels = ALL_MODELS.filter((m) => m.requiredKey === "groq" && !rateLimitedModels.has(m.id));
+      }
+    }
+
+    // 3. Other standard providers
     const standardModels = ALL_MODELS.filter(
-      (m) => m.requiredKey !== "cloudflare" && m.requiredKey !== "huggingface"
+      (m) =>
+        m.requiredKey !== "gemini" &&
+        m.requiredKey !== "groq" &&
+        m.requiredKey !== "cloudflare" &&
+        m.requiredKey !== "huggingface"
     ).filter((m) => isModelAvailable(m));
 
-    // 2. Get customized / enabled models for Cloudflare
+    // 4. Get customized / enabled models for Cloudflare
     const cfEnabledIds = getEnabledModelIds("cloudflare");
     const cfModels = getAllModelsForProvider("cloudflare")
       .filter((m) => cfEnabledIds.includes(m.id))
@@ -826,7 +857,7 @@ export default function AiWorkspace() {
       }))
       .filter((m) => isModelAvailable(m));
 
-    // 3. Get customized / enabled models for Hugging Face
+    // 5. Get customized / enabled models for Hugging Face
     const hfEnabledIds = getEnabledModelIds("huggingface");
     const hfModels = getAllModelsForProvider("huggingface")
       .filter((m) => hfEnabledIds.includes(m.id))
@@ -841,10 +872,10 @@ export default function AiWorkspace() {
       }))
       .filter((m) => isModelAvailable(m));
 
-    return [...standardModels, ...cfModels, ...hfModels];
+    return [...geminiModels, ...groqModels, ...standardModels, ...cfModels, ...hfModels];
   }, [apiKeys, serverHostedKeys, rateLimitedModels, verifiedModelsByProvider, modelsVersion]);
 
-  // Set active model: restore remembered model from localStorage if available, or first available model
+  // Set active model: restore remembered model from localStorage if available, otherwise default to Qwen 3.8 on Groq
   useEffect(() => {
     if (availableModelsList.length > 0) {
       const savedModel = typeof window !== "undefined" ? localStorage.getItem("easycode_last_active_model") : null;
@@ -853,7 +884,11 @@ export default function AiWorkspace() {
           setActiveModel(savedModel);
         }
       } else if (!activeModel || !availableModelsList.some((m) => m.id === activeModel)) {
-        setActiveModel(availableModelsList[0].id);
+        const defaultQwen =
+          availableModelsList.find((m) => m.id === "qwen/qwen3.8-27b")?.id ||
+          availableModelsList.find((m) => m.requiredKey === "groq" && m.id.toLowerCase().includes("qwen"))?.id ||
+          availableModelsList[0].id;
+        setActiveModel(defaultQwen);
       }
     } else {
       setActiveModel("");
@@ -1898,9 +1933,21 @@ export default function AiWorkspace() {
       lowerText.includes("create a video");
 
     // 2. Detect Explicit Problem Generation Requests (navigates to /problem/new with Gamma live engine)
+    const asksForCodeOrExplanationOnly =
+      /\b(code|solution|implement|implementation|explain|explanation|walkthrough|tutorial|proof|debug|fix|optimize|refactor|flowchart|diagram|svg|mermaid)\b/i.test(
+        lowerText
+      );
+
+    const hasExplicitProblemNoun =
+      /\b(problem|problems|challenge|challenges|question|questions|exercise|exercises|suite)\b/i.test(lowerText);
+
+    const hasCreateVerb =
+      /\b(generate|create|build|construct|design|make|give me|write)\b/i.test(lowerText);
+
     const isExplicitProblemRequest =
       !isImageQuery &&
       !isVideoQuery &&
+      !asksForCodeOrExplanationOnly &&
       (lowerText.startsWith("construct an interactive") ||
         lowerText.startsWith("generate a coding problem") ||
         lowerText.startsWith("generate a dsa problem") ||
@@ -1915,19 +1962,25 @@ export default function AiWorkspace() {
         lowerText.startsWith("create an easy ") ||
         lowerText.includes("problem specification for leetcode") ||
         lowerText.includes("generate a problem on") ||
-        lowerText.includes("create a problem on"));
+        lowerText.includes("create a problem on") ||
+        (hasCreateVerb && hasExplicitProblemNoun) ||
+        (activeMode === "Generate Problem" &&
+          hasCreateVerb &&
+          /\b(sorting|sort|algorithm|algorithms|dp|dynamic programming|graph|tree|array|string|heap|trie|stack|queue|linked list|binary search|two pointer|sliding window|backtracking|greedy|dsa|leetcode)\b/i.test(
+            lowerText
+          )));
 
     // Save prompt & generation params
     try {
       sessionStorage.setItem("easycode_live_generate_prompt", textToSend);
       sessionStorage.setItem("easycode_live_generate_diff", difficulty);
       sessionStorage.setItem("easycode_live_generate_topic", selectedTopic || "Algorithms");
-      sessionStorage.setItem("easycode_live_generate_model", activeModel || "gemini-3.6-flash");
+      sessionStorage.setItem("easycode_live_generate_model", activeModel || "qwen/qwen3.8-27b");
     } catch (e) {}
 
     // If asking explicitly for problem generation, navigate to Problem Page with live Gamma builder
     if (isExplicitProblemRequest) {
-      window.location.href = `/problem/new?generate=true&prompt=${encodeURIComponent(textToSend)}&difficulty=${encodeURIComponent(difficulty)}&topic=${encodeURIComponent(selectedTopic || "Algorithms")}&model=${encodeURIComponent(activeModel || "gemini-3.6-flash")}`;
+      window.location.href = `/problem/new?generate=true&prompt=${encodeURIComponent(textToSend)}&difficulty=${encodeURIComponent(difficulty)}&topic=${encodeURIComponent(selectedTopic || "Algorithms")}&model=${encodeURIComponent(activeModel || "qwen/qwen3.8-27b")}&online=${isOnlineEnabled ? "1" : "0"}`;
       return;
     }
 
@@ -2027,9 +2080,29 @@ export default function AiWorkspace() {
                   }
                 } else if (event.type === "thinking_stage") {
                   if (event.verb) setCurrentVerb(event.verb);
+                } else if (event.type === "fallback") {
+                  if (event.rateLimitedModel) {
+                    setRateLimitedModels((prev) => new Set([...prev, event.rateLimitedModel]));
+                  }
+                  if (event.toModel) {
+                    setActiveModel(event.toModel);
+                    try {
+                      localStorage.setItem("easycode_last_active_model", event.toModel);
+                    } catch (e) {}
+                    toast.info(`${event.fromModel || "Model"} hit quota limit — switched to ${cleanModelName(event.toModelName || event.toModel)}`);
+                  }
                 } else if (event.type === "done") {
                   if (event.output && !accumulatedText) {
                     accumulatedText = event.output;
+                  }
+                  if (event.rateLimitedModel) {
+                    setRateLimitedModels((prev) => new Set([...prev, event.rateLimitedModel]));
+                  }
+                  if (event.fallbackFrom && event.actualModelId) {
+                    setActiveModel(event.actualModelId);
+                    try {
+                      localStorage.setItem("easycode_last_active_model", event.actualModelId);
+                    } catch (e) {}
                   }
                   if (event.modelUsed) finalModelUsed = event.modelUsed;
                 } else if (event.type === "error") {
@@ -2045,6 +2118,13 @@ export default function AiWorkspace() {
         const data = await res.json();
         if (data?.isRateLimited && data?.rateLimitedModel) {
           setRateLimitedModels((prev) => new Set([...prev, data.rateLimitedModel]));
+        }
+        if (data?.fallbackFrom && data?.actualModelId) {
+          setActiveModel(data.actualModelId);
+          try {
+            localStorage.setItem("easycode_last_active_model", data.actualModelId);
+          } catch (e) {}
+          toast.info(`${data.fallbackFrom} hit quota limit — switched to ${cleanModelName(data.modelUsed || data.actualModelId)}`);
         }
         accumulatedText = data?.output || "I'm EasyCode AI. How can I help you code, analyze algorithms, or design software today?";
         if (data?.modelUsed) finalModelUsed = data.modelUsed;
@@ -2138,21 +2218,36 @@ export default function AiWorkspace() {
     );
   }, [availableModelsList, modelDropdownSearch]);
 
+  const availableVisualEngines = useMemo(() => {
+    return ALL_VISUAL_ENGINES.filter((eng) => {
+      const customVal = apiKeys[eng.requiredKey];
+      const hasCustom = Boolean(customVal && typeof customVal === "string" && customVal.trim().length > 5);
+      const isHosted = Boolean(serverHostedKeys[eng.requiredKey]);
+      if (eng.requiredKey === "huggingface" && !hasCustom && verifiedModelsByProvider.huggingface?.length === 0) {
+        return false;
+      }
+      return hasCustom || isHosted || eng.requiredKey === "pollinations";
+    });
+  }, [apiKeys, serverHostedKeys, verifiedModelsByProvider]);
+
   const filteredVisualEngines = useMemo(() => {
-    if (!visualEngineSearch.trim()) return ALL_VISUAL_ENGINES;
+    if (!visualEngineSearch.trim()) return availableVisualEngines;
     const q = visualEngineSearch.toLowerCase();
-    return ALL_VISUAL_ENGINES.filter(
+    return availableVisualEngines.filter(
       (e) =>
         e.name.toLowerCase().includes(q) ||
         e.id.toLowerCase().includes(q) ||
         e.provider.toLowerCase().includes(q) ||
         e.badge.toLowerCase().includes(q)
     );
-  }, [visualEngineSearch]);
+  }, [availableVisualEngines, visualEngineSearch]);
 
   const activeModelObj = useMemo(() => {
-    return ALL_MODELS.find((m) => m.id === activeModel);
-  }, [activeModel]);
+    return (
+      availableModelsList.find((m) => m.id === activeModel) ||
+      ALL_MODELS.find((m) => m.id === activeModel)
+    );
+  }, [availableModelsList, activeModel]);
 
   const currentUserId = (session?.user as any)?._id || (session?.user as any)?.id || "";
   const username = session?.user?.name || (session?.user as any)?.username || "Developer";
@@ -2587,26 +2682,38 @@ export default function AiWorkspace() {
                     </div>
 
                     <div className="py-1">
-                      {filteredDropdownModels.map((m) => (
-                        <button
-                          key={m.id}
-                          onClick={() => handleSelectModel(m)}
-                          className={`w-full text-left px-3 py-2 transition-colors flex items-center justify-between ${
-                            activeModel === m.id
-                              ? "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-950 dark:text-white font-semibold"
-                              : "text-[#524E48] dark:text-[#A8A49D] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <ProviderLogo provider={m.provider} modelId={m.id} className="w-3.5 h-3.5 shrink-0 text-current" />
-                            <div className="flex flex-col">
-                              <span className="truncate">{cleanModelName(m.name)}</span>
-                              <span className="text-[10px] font-sans opacity-60">{m.provider} • {m.badge}</span>
+                      {filteredDropdownModels.map((m) => {
+                        const isHosted =
+                          Boolean(serverHostedKeys[m.requiredKey]) &&
+                          !(apiKeys[m.requiredKey] && apiKeys[m.requiredKey].trim().length > 5);
+                        return (
+                          <button
+                            key={m.id}
+                            onClick={() => handleSelectModel(m)}
+                            className={`w-full text-left px-3 py-2 transition-colors flex items-center justify-between gap-2 ${
+                              activeModel === m.id
+                                ? "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-950 dark:text-white font-semibold"
+                                : "text-[#524E48] dark:text-[#A8A49D] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <ProviderLogo provider={m.provider} modelId={m.id} className="w-3.5 h-3.5 shrink-0 text-current" />
+                              <div className="flex flex-col min-w-0">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span className="truncate">{cleanModelName(m.name)}</span>
+                                  {isHosted && (
+                                    <span className="text-[9px] font-sans font-medium px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                                      Provided Free
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-[10px] font-sans opacity-60 truncate">{m.provider} • {m.badge}</span>
+                              </div>
                             </div>
-                          </div>
-                          {activeModel === m.id && <Check className="w-3.5 h-3.5" />}
-                        </button>
-                      ))}
+                            {activeModel === m.id && <Check className="w-3.5 h-3.5 shrink-0" />}
+                          </button>
+                        );
+                      })}
                     </div>
 
                     <div className="pt-1 mt-1 border-t border-black/[0.04] dark:border-white/[0.04] px-2 pb-1">
@@ -2663,33 +2770,57 @@ export default function AiWorkspace() {
                 </div>
 
                 <div className="py-1">
-                  {filteredVisualEngines.map((eng) => (
-                    <button
-                      key={eng.id}
-                      onClick={() => {
-                        setActiveVisualEngine(eng.id);
-                        try {
-                          localStorage.setItem("easycode_visual_engine", eng.id);
-                        } catch (e) {}
-                        setShowVisualEngineDropdown(false);
-                        toast.success(`Selected ${cleanModelName(eng.name)} for image/video generation`);
-                      }}
-                      className={`w-full text-left px-3 py-2 transition-colors flex items-center justify-between ${
-                        activeVisualEngine === eng.id
-                          ? "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-950 dark:text-white font-semibold"
-                          : "text-[#524E48] dark:text-[#A8A49D] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <ProviderLogo provider={eng.provider} modelId={eng.id} className="w-3.5 h-3.5 shrink-0 text-current" />
-                        <div className="flex flex-col">
-                          <span className="truncate">{cleanModelName(eng.name)}</span>
-                          <span className="text-[10px] font-sans opacity-60">{eng.provider} • {eng.badge}</span>
+                  {filteredVisualEngines.map((eng) => {
+                    const isHosted =
+                      Boolean(serverHostedKeys[eng.requiredKey]) &&
+                      !(apiKeys[eng.requiredKey] && apiKeys[eng.requiredKey].trim().length > 5);
+                    return (
+                      <button
+                        key={eng.id}
+                        onClick={() => {
+                          setActiveVisualEngine(eng.id);
+                          try {
+                            localStorage.setItem("easycode_visual_engine", eng.id);
+                          } catch (e) {}
+                          setShowVisualEngineDropdown(false);
+                          toast.success(`Selected ${cleanModelName(eng.name)} for image/video generation`);
+                        }}
+                        className={`w-full text-left px-3 py-2 transition-colors flex items-center justify-between gap-2 ${
+                          activeVisualEngine === eng.id
+                            ? "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-950 dark:text-white font-semibold"
+                            : "text-[#524E48] dark:text-[#A8A49D] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <ProviderLogo provider={eng.provider} modelId={eng.id} className="w-3.5 h-3.5 shrink-0 text-current" />
+                          <div className="flex flex-col min-w-0">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="truncate">{cleanModelName(eng.name)}</span>
+                              {isHosted && (
+                                <span className="text-[9px] font-sans font-medium px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                                  Provided Free
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[10px] font-sans opacity-60 truncate">{eng.provider} • {eng.badge}</span>
+                          </div>
                         </div>
-                      </div>
-                      {activeVisualEngine === eng.id && <Check className="w-3.5 h-3.5" />}
-                    </button>
-                  ))}
+                        {activeVisualEngine === eng.id && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-1 mt-1 border-t border-black/[0.04] dark:border-white/[0.04] px-2 pb-1">
+                  <button
+                    onClick={() => {
+                      setShowVisualEngineDropdown(false);
+                      setActiveView("settings");
+                    }}
+                    className="w-full text-center py-1.5 text-[11px] font-sans font-medium text-neutral-600 dark:text-neutral-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] rounded-lg transition-colors"
+                  >
+                    Configure Media Keys in Settings →
+                  </button>
                 </div>
               </div>
             )}
@@ -2743,8 +2874,12 @@ export default function AiWorkspace() {
 
   return (
     <div
-      style={{ zoom: workspaceScale }}
-      className="h-screen max-h-screen w-full bg-[#FBF9F4] dark:bg-[#1C1B19] text-[#1C1B19] dark:text-[#E8E6E3] flex flex-col overflow-hidden transition-all duration-200 font-sans selection:bg-neutral-500/20"
+      style={{
+        zoom: workspaceScale,
+        height: `${100 / workspaceScale}vh`,
+        width: `${100 / workspaceScale}vw`,
+      }}
+      className="max-h-screen bg-[#FBF9F4] dark:bg-[#1C1B19] text-[#1C1B19] dark:text-[#E8E6E3] flex flex-col overflow-hidden transition-all duration-200 font-sans selection:bg-neutral-500/20"
     >
       
       {/* Hidden dummy inputs to absorb aggressive browser autofill */}
@@ -2840,26 +2975,38 @@ export default function AiWorkspace() {
                     </div>
 
                     <div className="py-1">
-                      {filteredDropdownModels.map((m) => (
-                        <button
-                          key={m.id}
-                          onClick={() => handleSelectModel(m)}
-                          className={`w-full text-left px-3 py-2 transition-colors flex items-center justify-between ${
-                            activeModel === m.id
-                              ? "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-950 dark:text-white font-semibold"
-                              : "text-[#524E48] dark:text-[#A8A49D] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                            <div className="flex flex-col">
-                              <span className="truncate">{m.name}</span>
-                              <span className="text-[10px] font-sans opacity-60">{m.provider} • {m.badge}</span>
+                      {filteredDropdownModels.map((m) => {
+                        const isHosted =
+                          Boolean(serverHostedKeys[m.requiredKey]) &&
+                          !(apiKeys[m.requiredKey] && apiKeys[m.requiredKey].trim().length > 5);
+                        return (
+                          <button
+                            key={m.id}
+                            onClick={() => handleSelectModel(m)}
+                            className={`w-full text-left px-3 py-2 transition-colors flex items-center justify-between gap-2 ${
+                              activeModel === m.id
+                                ? "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-950 dark:text-white font-semibold"
+                                : "text-[#524E48] dark:text-[#A8A49D] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                              <div className="flex flex-col min-w-0">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span className="truncate">{cleanModelName(m.name)}</span>
+                                  {isHosted && (
+                                    <span className="text-[9px] font-sans font-medium px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                                      Provided Free
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-[10px] font-sans opacity-60 truncate">{m.provider} • {m.badge}</span>
+                              </div>
                             </div>
-                          </div>
-                          {activeModel === m.id && <Check className="w-3.5 h-3.5" />}
-                        </button>
-                      ))}
+                            {activeModel === m.id && <Check className="w-3.5 h-3.5 shrink-0" />}
+                          </button>
+                        );
+                      })}
                     </div>
 
                     <div className="pt-1 mt-1 border-t border-black/[0.04] dark:border-white/[0.04] px-2 pb-1">
@@ -2997,83 +3144,86 @@ export default function AiWorkspace() {
         {/* LEFT SIDEBAR (Resizable with strict min width: 256px) */}
         <aside
           style={{ width: `${sidebarWidth}px` }}
-          className="relative border-r border-[#E8E4DB] dark:border-[#2D2B28] bg-[#FBF9F4]/40 dark:bg-[#1C1B19]/40 backdrop-blur-xs flex flex-col justify-between p-3.5 shrink-0 hidden md:flex select-none"
+          className="relative border-r border-[#E8E4DB] dark:border-[#2D2B28] bg-[#FBF9F4]/40 dark:bg-[#1C1B19]/40 backdrop-blur-xs flex flex-col justify-between p-3.5 shrink-0 hidden md:flex select-none h-full overflow-hidden"
         >
           
-          <div className="space-y-4">
+          <div className="flex-1 flex flex-col min-h-0 space-y-3">
             
-            {/* New Challenge Button */}
-            <button
-              onClick={startNewChat}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#ECE8DF]/80 dark:bg-[#282624]/80 border border-[#DFDAD0] dark:border-[#383532] text-xs font-medium text-[#1C1B19] dark:text-[#EDEDEB] hover:bg-white dark:hover:bg-[#33302C] transition-all shadow-2xs group cursor-pointer"
-            >
-              <span className="font-medium">New Challenge</span>
-              <Plus className="w-3.5 h-3.5 text-neutral-400 group-hover:text-neutral-800 dark:group-hover:text-neutral-200 transition-colors" />
-            </button>
-
-            {/* Search History Filter */}
-            <div className="relative w-full">
-              <Search className="w-3 h-3 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input
-                type="search"
-                name="sidebar-history-search-no-autofill"
-                id="sidebar-history-search-input"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                data-form-type="other"
-                data-1p-ignore="true"
-                data-lpignore="true"
-                data-bwignore="true"
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                placeholder="Search history..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#ECE8DF]/40 dark:bg-[#242321]/40 border border-[#DFDAD0] dark:border-[#383532] text-xs text-[#1C1B19] dark:text-[#EDEDEB] placeholder-[#8C877D] dark:placeholder-[#6E6A63] outline-hidden"
-              />
-            </div>
-
-            {/* Quick Links */}
-            <div className="space-y-0.5 pt-1">
-              <Link
-                href="/problems"
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#524E48] dark:text-[#A8A49D] hover:text-[#1C1B19] dark:hover:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
-              >
-                <FolderKanban className="w-3.5 h-3.5 opacity-70" />
-                <span>All Problems</span>
-              </Link>
-
+            {/* Top Fixed Controls: New Challenge, Search, Quick Links */}
+            <div className="space-y-3 shrink-0">
+              {/* New Challenge Button */}
               <button
-                onClick={() => setActiveView(activeView === "settings" ? "chat" : "settings")}
-                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
-                  activeView === "settings"
-                    ? "bg-[#3A3733] text-white dark:bg-white dark:text-[#1C1B19] font-medium"
-                    : "text-[#524E48] dark:text-[#A8A49D] hover:text-[#1C1B19] dark:hover:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
-                }`}
+                onClick={startNewChat}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#ECE8DF]/80 dark:bg-[#282624]/80 border border-[#DFDAD0] dark:border-[#383532] text-xs font-medium text-[#1C1B19] dark:text-[#EDEDEB] hover:bg-white dark:hover:bg-[#33302C] transition-all shadow-2xs group cursor-pointer"
               >
-                <SettingsIcon className="w-3.5 h-3.5 opacity-70" />
-                <span>Settings</span>
+                <span className="font-medium">New Challenge</span>
+                <Plus className="w-3.5 h-3.5 text-neutral-400 group-hover:text-neutral-800 dark:group-hover:text-neutral-200 transition-colors" />
               </button>
 
-              {session?.user && (
+              {/* Search History Filter */}
+              <div className="relative w-full">
+                <Search className="w-3 h-3 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+                <input
+                  type="search"
+                  name="sidebar-history-search-no-autofill"
+                  id="sidebar-history-search-input"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  data-form-type="other"
+                  data-1p-ignore="true"
+                  data-lpignore="true"
+                  data-bwignore="true"
+                  value={searchFilter}
+                  onChange={(e) => setSearchFilter(e.target.value)}
+                  placeholder="Search history..."
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#ECE8DF]/40 dark:bg-[#242321]/40 border border-[#DFDAD0] dark:border-[#383532] text-xs text-[#1C1B19] dark:text-[#EDEDEB] placeholder-[#8C877D] dark:placeholder-[#6E6A63] outline-hidden"
+                />
+              </div>
+
+              {/* Quick Links */}
+              <div className="space-y-0.5 pt-0.5">
                 <Link
-                  href={currentUserId ? `/dashboard/${currentUserId}` : "/problems"}
+                  href="/problems"
                   className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#524E48] dark:text-[#A8A49D] hover:text-[#1C1B19] dark:hover:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
                 >
-                  <BarChart3 className="w-3.5 h-3.5 opacity-70" />
-                  <span>My Submissions</span>
+                  <FolderKanban className="w-3.5 h-3.5 opacity-70" />
+                  <span>All Problems</span>
                 </Link>
-              )}
+
+                <button
+                  onClick={() => setActiveView(activeView === "settings" ? "chat" : "settings")}
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                    activeView === "settings"
+                      ? "bg-[#3A3733] text-white dark:bg-white dark:text-[#1C1B19] font-medium"
+                      : "text-[#524E48] dark:text-[#A8A49D] hover:text-[#1C1B19] dark:hover:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                  }`}
+                >
+                  <SettingsIcon className="w-3.5 h-3.5 opacity-70" />
+                  <span>Settings</span>
+                </button>
+
+                {session?.user && (
+                  <Link
+                    href={currentUserId ? `/dashboard/${currentUserId}` : "/problems"}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-[#524E48] dark:text-[#A8A49D] hover:text-[#1C1B19] dark:hover:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors"
+                  >
+                    <BarChart3 className="w-3.5 h-3.5 opacity-70" />
+                    <span>My Submissions</span>
+                  </Link>
+                )}
+              </div>
             </div>
 
-            {/* History Section */}
-            <div className="space-y-2 pt-2 border-t border-[#E8E4DB] dark:border-[#2D2B28]">
-              <div className="flex items-center justify-between text-[11px] text-[#8C877D] dark:text-[#6E6A63] font-semibold tracking-wider uppercase px-1">
+            {/* History Section: Expands dynamically to fill 100% of remaining vertical height */}
+            <div className="flex-1 flex flex-col min-h-0 space-y-1.5 pt-2 border-t border-[#E8E4DB] dark:border-[#2D2B28]">
+              <div className="flex items-center justify-between text-[11px] text-[#8C877D] dark:text-[#6E6A63] font-semibold tracking-wider uppercase px-1 shrink-0">
                 <span>Recent History</span>
                 {userHistory.length > 0 && (
                   <button
                     onClick={clearHistory}
-                    className="hover:text-neutral-900 dark:hover:text-white lowercase text-[10px] opacity-70"
+                    className="hover:text-neutral-900 dark:hover:text-white lowercase text-[10px] opacity-70 cursor-pointer"
                     title="Clear history"
                   >
                     clear
@@ -3087,7 +3237,7 @@ export default function AiWorkspace() {
                   <p className="text-[10px] opacity-70">Type below to generate your first problem.</p>
                 </div>
               ) : (
-                <div className="space-y-1 max-h-56 overflow-y-auto -mr-2.5 pr-2 pl-0.5">
+                <div className="flex-1 overflow-y-auto space-y-1 -mr-2 pr-1.5 pl-0.5 min-h-0">
                   {filteredHistory.map((item) => {
                     const isActive = currentSessionId === item.id;
                     const tagLabel = item.level
@@ -3135,7 +3285,7 @@ export default function AiWorkspace() {
           </div>
 
           {/* Bottom Engine Indicator */}
-          <div className="pt-2.5 border-t border-[#E8E4DB] dark:border-[#2D2B28] flex items-center justify-between text-xs text-neutral-500">
+          <div className="pt-2.5 mt-2 border-t border-[#E8E4DB] dark:border-[#2D2B28] flex items-center justify-between text-xs text-neutral-500 shrink-0">
             <span className="flex items-center gap-1.5 text-[11px]">
               <Sparkles className="w-3.5 h-3.5 text-neutral-400" />
               <span>AI Problem Setter</span>
@@ -3476,8 +3626,9 @@ export default function AiWorkspace() {
                                   onClick={() => {
                                     try {
                                       sessionStorage.setItem("easycode_live_generate_prompt", msg.content);
+                                      sessionStorage.setItem("easycode_live_generate_model", activeModel || "qwen/qwen3.8-27b");
                                     } catch (e) {}
-                                    window.location.href = `/problem/new?generate=true&prompt=${encodeURIComponent(msg.content.substring(0, 150))}`;
+                                    window.location.href = `/problem/new?generate=true&from=chat&model=${encodeURIComponent(activeModel || "qwen/qwen3.8-27b")}`;
                                   }}
                                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1C1B19] text-white dark:bg-white dark:text-[#1C1B19] hover:opacity-90 transition-opacity font-medium text-[11px] cursor-pointer shadow-2xs"
                                 >

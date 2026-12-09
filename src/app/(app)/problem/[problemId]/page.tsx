@@ -9,7 +9,9 @@ import {
 import ProblemHeader from '@/components/ProblemHeader';
 import ProblemPageNavigation from '@/components/ProblemPageNavigation';
 import ProblemSideFooter from '@/components/ProblemPageSideFooter';
+import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
+import { ExternalLink, Layers, Loader2, X } from 'lucide-react';
 
 import { mongodbObjectId } from '@/schemas/similarQuestionSchema';
 import { toast } from 'sonner';
@@ -118,6 +120,80 @@ export default function ProblemPage() {
   // Live Problem Generator State (triggered from Dashboard Chat)
   const [isLiveGenerating, setIsLiveGenerating] = useState<boolean>(false);
   const [liveGeneratedProblem, setLiveGeneratedProblem] = useState<GeneratedProblem | null>(null);
+  const [generatedProblems, setGeneratedProblems] = useState<GeneratedProblem[]>([]);
+  const [activeGeneratedIndex, setActiveGeneratedIndex] = useState<number>(0);
+  type ProblemSlot = {
+    label: string;
+    status: "pending" | "generating" | "done" | "error";
+    problem?: GeneratedProblem;
+  };
+  const [problemSlots, setProblemSlots] = useState<ProblemSlot[]>([]);
+  const [hasAnimatedFirst, setHasAnimatedFirst] = useState<boolean>(false);
+  const [isProblemSidebarOpen, setIsProblemSidebarOpen] = useState<boolean>(false);
+  const [showBuilderHud, setShowBuilderHud] = useState<boolean>(false);
+  const generationInFlightRef = React.useRef<boolean>(false);
+
+  const adaptGeneratedProblem = (prob: GeneratedProblem, idx = 0) => ({
+    _id: `gen-${idx}-${Date.now()}`,
+    title: prob.title,
+    level: prob.level || prob.difficulty || "Medium",
+    description: prob.description,
+    examples: prob.examples,
+    constraints: prob.constraints,
+    testCases: prob.testCases?.visible || prob.testCases || prob.examples || [],
+    topics: prob.topics,
+    companies: prob.companies || ["Google", "Meta", "Amazon"],
+    hints: prob.hints,
+    followUp: prob.followUp,
+    expectedComplexity: prob.expectedComplexity,
+    edgeCases: prob.edgeCases,
+    starterCode: prob.starterCode,
+    code_templates: prob.starterCode || {},
+  });
+
+  const syncStarterCodeToEditor = (prob: GeneratedProblem) => {
+    if (!prob?.starterCode) return;
+    const currentLang = (typeof window !== "undefined" ? localStorage.getItem("easycode_pref_lang") : null) || selectedLanguage || "Python";
+    const lowerLang = currentLang.toLowerCase();
+    const codeKey = lowerLang.includes("python")
+      ? "python"
+      : lowerLang.includes("c++") || lowerLang.includes("cpp")
+      ? "cpp"
+      : lowerLang.includes("java") && !lowerLang.includes("script")
+      ? "java"
+      : lowerLang.includes("type")
+      ? "typescript"
+      : "javascript";
+
+    const matchedCode =
+      (prob.starterCode as any)[codeKey] ||
+      prob.starterCode.python ||
+      prob.starterCode.cpp ||
+      "";
+    if (matchedCode) {
+      setSourceCode(matchedCode);
+    }
+  };
+
+  const handleSelectGeneratedProblem = (idx: number) => {
+    const slotProb = problemSlots[idx]?.problem;
+    const targetProb = slotProb || generatedProblems[idx];
+    if (!targetProb) return;
+    // Animate ONLY the 1st generated problem on initial generation; keep HUD toolbar hidden unless user presses Tools
+    setHasAnimatedFirst(true);
+    setShowBuilderHud(false);
+    setActiveGeneratedIndex(idx);
+    setLiveGeneratedProblem(targetProb);
+    setProblemInfo(adaptGeneratedProblem(targetProb, idx));
+    syncStarterCodeToEditor(targetProb);
+    setCodeOutput(null);
+    setSubmissionOutput(null);
+    setCurrentTab("description");
+    try {
+      localStorage.setItem("easycode_last_generated_index", String(idx));
+      localStorage.setItem("easycode_last_generated_problem", JSON.stringify(targetProb));
+    } catch (e) {}
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -159,18 +235,20 @@ export default function ProblemPage() {
     const paramDiff = (searchParams?.get("difficulty") || "Medium") as "Easy" | "Medium" | "Hard";
     const paramTopic = searchParams?.get("topic") || "Algorithms";
     const paramModel = searchParams?.get("model");
+    const paramOnline = searchParams?.get("online") !== "0";
 
     let storedPrompt = "";
-    let storedModel = "gemini-3.6-flash";
+    let storedModel = "qwen/qwen3.8-27b";
     try {
       storedPrompt = sessionStorage.getItem("easycode_live_generate_prompt") || "";
-      storedModel = sessionStorage.getItem("easycode_live_generate_model") || localStorage.getItem("easycode_last_active_model") || "gemini-3.6-flash";
+      storedModel = sessionStorage.getItem("easycode_live_generate_model") || localStorage.getItem("easycode_last_active_model") || "qwen/qwen3.8-27b";
     } catch (e) {}
 
-    const activePrompt = paramPrompt || storedPrompt;
-    const activeModel = paramModel || storedModel || "gemini-3.6-flash";
+    const activePrompt = storedPrompt || paramPrompt;
+    const activeModel = paramModel || storedModel || "qwen/qwen3.8-27b";
 
-    if (isGenerateParam && activePrompt) {
+    if (isGenerateParam && activePrompt && !generationInFlightRef.current) {
+      generationInFlightRef.current = true;
       // Clear stored prompt so it doesn't trigger repeatedly on reload
       try {
         sessionStorage.removeItem("easycode_live_generate_prompt");
@@ -178,6 +256,12 @@ export default function ProblemPage() {
 
       const triggerGeneration = async () => {
         setIsLiveGenerating(true);
+        setLiveGeneratedProblem(null);
+        setProblemInfo(null);
+        setGeneratedProblems([]);
+        setProblemSlots([]);
+        setActiveGeneratedIndex(0);
+        setHasAnimatedFirst(false);
         setCurrentTab("description");
 
         try {
@@ -187,83 +271,161 @@ export default function ProblemPage() {
             if (saved) apiKeys = JSON.parse(saved);
           } catch (e) {}
 
-          const res = await fetch("/api/ai/generate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              prompt: activePrompt,
-              difficulty: paramDiff,
-              topic: paramTopic,
-              focus: "Generate Problem",
-              model: activeModel,
-              customKeys: apiKeys,
-            }),
-          });
-
-          const data = await res.json();
-          if (data.success && data.problem) {
-            const adapted: any = {
-              _id: "gen-" + Date.now(),
-              title: data.problem.title,
-              level: data.problem.level || data.problem.difficulty || "Medium",
-              description: data.problem.description,
-              examples: data.problem.examples,
-              constraints: data.problem.constraints,
-              testCases: data.problem.testCases?.visible || data.problem.testCases || data.problem.examples || [],
-              topics: data.problem.topics,
-              companies: data.problem.companies || ["Google", "Meta", "Amazon"],
-              hints: data.problem.hints,
-              followUp: data.problem.followUp,
-              expectedComplexity: data.problem.expectedComplexity,
-              edgeCases: data.problem.edgeCases,
-              starterCode: data.problem.starterCode,
-              code_templates: data.problem.starterCode || {},
-            };
-
-            setLiveGeneratedProblem(data.problem);
-            setProblemInfo(adapted);
-
-            // Persist generated problem to storage so it survives hard refresh
-            try {
-              localStorage.setItem("easycode_last_generated_problem", JSON.stringify(data.problem));
-            } catch (e) {}
-
-            // Clean the URL query parameters so hard refresh (F5) preserves the problem without re-triggering generation
-            if (typeof window !== "undefined") {
-              window.history.replaceState(null, "", window.location.pathname);
-            }
-
-            // Synchronize starter code stub to editor automatically for the preferred language
-            if (data.problem.starterCode) {
-              const currentLang = localStorage.getItem("easycode_pref_lang") || selectedLanguage || "Python";
-              const lowerLang = currentLang.toLowerCase();
-              const codeKey = lowerLang.includes("python")
-                ? "python"
-                : lowerLang.includes("c++") || lowerLang.includes("cpp")
-                ? "cpp"
-                : lowerLang.includes("java") && !lowerLang.includes("script")
-                ? "java"
-                : lowerLang.includes("type")
-                ? "typescript"
-                : "javascript";
-
-              const matchedCode =
-                (data.problem.starterCode as any)[codeKey] ||
-                data.problem.starterCode.python ||
-                data.problem.starterCode.cpp ||
-                "";
-              if (matchedCode) {
-                setSourceCode(matchedCode);
+          // 1. Fast plan step: split multi-problem request into individual topics/algorithms
+          let plannedItems: string[] = [activePrompt];
+          let isMulti = false;
+          try {
+            const planRes = await fetch("/api/ai/plan-problems", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                prompt: activePrompt,
+                model: activeModel,
+                customKeys: apiKeys,
+              }),
+            });
+            if (planRes.ok) {
+              const planData = await planRes.json();
+              if (Array.isArray(planData.items) && planData.items.length > 0) {
+                plannedItems = planData.items;
+                isMulti = Boolean(planData.isMulti && plannedItems.length > 1);
               }
             }
-          } else {
-            toast.error(data.message || "Failed to generate problem specification");
+          } catch (e) {}
+
+          const initialSlots: ProblemSlot[] = plannedItems.map((label, idx) => ({
+            label,
+            status: idx === 0 ? "generating" : "pending",
+          }));
+          setProblemSlots(initialSlots);
+          if (isMulti) {
+            setIsProblemSidebarOpen(true);
           }
-        } catch (error) {
-          console.error("Live generation error:", error);
-          toast.error("Error connecting to AI generation service");
-        } finally {
+
+          let activeWorkingModel = activeModel;
+          const generateSingleSlot = async (slotIndex: number, targetLabel: string) => {
+            const slotPrompt = isMulti
+              ? `Generate a problem specifically focused on "${targetLabel}" (from user request: "${activePrompt}").`
+              : activePrompt;
+
+            const res = await fetch("/api/ai/generate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                prompt: slotPrompt,
+                difficulty: paramDiff,
+                topic: isMulti ? targetLabel : paramTopic,
+                focus: "Generate Problem",
+                model: activeWorkingModel,
+                customKeys: apiKeys,
+                singleOnly: true,
+                targetAlgorithm: isMulti ? targetLabel : "",
+                onlineSearch: paramOnline,
+              }),
+            });
+
+            const rawText = await res.text();
+            let data: any = {};
+            try {
+              data = JSON.parse(rawText);
+            } catch {
+              throw new Error(res.ok ? "Invalid response from server" : `Server error (${res.status}) for ${targetLabel}`);
+            }
+            const prob: GeneratedProblem | null =
+              data.success && (data.problem || (Array.isArray(data.problems) && data.problems[0]))
+                ? data.problem || data.problems[0]
+                : null;
+
+            if (!prob) {
+              throw new Error(data.message || `Failed to generate problem for ${targetLabel}`);
+            }
+
+            if (data.fallbackFrom && data.modelUsed) {
+              activeWorkingModel = data.modelUsed;
+              try {
+                localStorage.setItem("easycode_last_active_model", data.modelUsed);
+              } catch (e) {}
+              if (slotIndex === 0) {
+                toast.info(`${data.fallbackFrom} hit quota limit — switched to ${data.modelUsed}`);
+              }
+            }
+            return prob;
+          };
+
+          // 2. Generate the FIRST problem alone so it renders immediately as soon as it finishes
+          const firstProblem = await generateSingleSlot(0, plannedItems[0]);
+
+          setProblemSlots((prev) =>
+            prev.map((slot, idx) =>
+              idx === 0 ? { label: firstProblem.title, status: "done", problem: firstProblem } : slot
+            )
+          );
+          setGeneratedProblems([firstProblem]);
+          setActiveGeneratedIndex(0);
+          setLiveGeneratedProblem(firstProblem);
+          setProblemInfo(adaptGeneratedProblem(firstProblem, 0));
           setIsLiveGenerating(false);
+          syncStarterCodeToEditor(firstProblem);
+
+          try {
+            localStorage.setItem("easycode_last_generated_problem", JSON.stringify(firstProblem));
+            localStorage.setItem("easycode_last_generated_problems", JSON.stringify([firstProblem]));
+            localStorage.setItem("easycode_last_generated_index", "0");
+          } catch (e) {}
+
+          // Clean URL query params so reload won't re-trigger
+          if (typeof window !== "undefined") {
+            window.history.replaceState(null, "", window.location.pathname);
+          }
+
+          // 3. Progressively generate remaining problems (concurrency 2) and reveal each as it completes
+          if (plannedItems.length > 1) {
+            const resultsMap: Record<number, GeneratedProblem> = { 0: firstProblem };
+            const remainingIndices = plannedItems.map((_, idx) => idx).slice(1);
+            const concurrency = 2;
+            let cursor = 0;
+
+            const worker = async () => {
+              while (cursor < remainingIndices.length) {
+                const slotIdx = remainingIndices[cursor++];
+                const label = plannedItems[slotIdx];
+                setProblemSlots((prev) =>
+                  prev.map((s, i) => (i === slotIdx ? { ...s, status: "generating" } : s))
+                );
+                try {
+                  const prob = await generateSingleSlot(slotIdx, label);
+                  resultsMap[slotIdx] = prob;
+                  setProblemSlots((prev) =>
+                    prev.map((s, i) =>
+                      i === slotIdx ? { label: prob.title, status: "done", problem: prob } : s
+                    )
+                  );
+                  const orderedDone = plannedItems
+                    .map((_, i) => resultsMap[i])
+                    .filter((p): p is GeneratedProblem => Boolean(p));
+                  setGeneratedProblems(orderedDone);
+                  try {
+                    localStorage.setItem("easycode_last_generated_problems", JSON.stringify(orderedDone));
+                  } catch (e) {}
+                } catch (slotErr) {
+                  console.warn(`Failed generating slot ${slotIdx} (${label}):`, slotErr);
+                  setProblemSlots((prev) =>
+                    prev.map((s, i) => (i === slotIdx ? { ...s, status: "error" } : s))
+                  );
+                }
+              }
+            };
+
+            await Promise.all(
+              Array.from({ length: Math.min(concurrency, remainingIndices.length) }, () => worker())
+            );
+          }
+        } catch (error: any) {
+          console.error("Live generation error:", error);
+          toast.error(error?.message || "Error connecting to AI generation service");
+          setIsLiveGenerating(false);
+        } finally {
+          generationInFlightRef.current = false;
         }
       };
 
@@ -271,59 +433,48 @@ export default function ProblemPage() {
     }
   }, [mounted, searchParams]);
 
-  // Restore cached generated problem on refresh if on /problem/new without active generate parameter
+  // Restore cached generated problem(s) on refresh if on /problem/new without active generate parameter
   useEffect(() => {
     if (!mounted) return;
     if (problemId === "new" && searchParams?.get("generate") !== "true") {
       try {
+        const cachedListStr = localStorage.getItem("easycode_last_generated_problems");
+        const cachedIndexStr = localStorage.getItem("easycode_last_generated_index");
         const cachedStr = localStorage.getItem("easycode_last_generated_problem");
-        if (cachedStr) {
-          const cached = JSON.parse(cachedStr);
-          if (cached?.title && !problemInfo && !liveGeneratedProblem) {
-            const adapted: any = {
-              _id: "gen-" + (cached._id || Date.now()),
-              title: cached.title,
-              level: cached.level || cached.difficulty || "Medium",
-              description: cached.description,
-              examples: cached.examples,
-              constraints: cached.constraints,
-              testCases: cached.testCases?.visible || cached.testCases || cached.examples || [],
-              topics: cached.topics,
-              companies: cached.companies || ["Google", "Meta", "Amazon"],
-              hints: cached.hints,
-              followUp: cached.followUp,
-              expectedComplexity: cached.expectedComplexity,
-              edgeCases: cached.edgeCases,
-              starterCode: cached.starterCode,
-              code_templates: cached.starterCode || {},
-            };
 
-            setLiveGeneratedProblem(cached);
-            setProblemInfo(adapted);
-
-            if (cached.starterCode) {
-              const currentLang = localStorage.getItem("easycode_pref_lang") || selectedLanguage || "Python";
-              const lowerLang = currentLang.toLowerCase();
-              const codeKey = lowerLang.includes("python")
-                ? "python"
-                : lowerLang.includes("c++") || lowerLang.includes("cpp")
-                ? "cpp"
-                : lowerLang.includes("java") && !lowerLang.includes("script")
-                ? "java"
-                : lowerLang.includes("type")
-                ? "typescript"
-                : "javascript";
-
-              const matchedCode =
-                (cached.starterCode as any)[codeKey] ||
-                cached.starterCode.python ||
-                cached.starterCode.cpp ||
-                "";
-              if (matchedCode) {
-                setSourceCode(matchedCode);
-              }
-            }
+        let restoredList: GeneratedProblem[] = [];
+        if (cachedListStr) {
+          const parsedList = JSON.parse(cachedListStr);
+          if (Array.isArray(parsedList) && parsedList.length > 0) {
+            restoredList = parsedList;
           }
+        }
+        if (restoredList.length === 0 && cachedStr) {
+          const single = JSON.parse(cachedStr);
+          if (single?.title) restoredList = [single];
+        }
+
+        if (restoredList.length > 0 && !problemInfo && !liveGeneratedProblem) {
+          const parsedIdx = cachedIndexStr ? parseInt(cachedIndexStr, 10) : 0;
+          const safeIdx = parsedIdx >= 0 && parsedIdx < restoredList.length ? parsedIdx : 0;
+          const activeProb = restoredList[safeIdx];
+
+          setGeneratedProblems(restoredList);
+          setProblemSlots(
+            restoredList.map((prob) => ({
+              label: prob.title,
+              status: "done",
+              problem: prob,
+            }))
+          );
+          setActiveGeneratedIndex(safeIdx);
+          setHasAnimatedFirst(true);
+          if (restoredList.length > 1) {
+            setIsProblemSidebarOpen(true);
+          }
+          setLiveGeneratedProblem(activeProb);
+          setProblemInfo(adaptGeneratedProblem(activeProb, safeIdx));
+          syncStarterCodeToEditor(activeProb);
         }
       } catch (e) {}
     }
@@ -510,6 +661,11 @@ export default function ProblemPage() {
       <ProblemHeader
         problemId={problemId}
         allProblemIds={allProblemIds}
+        generatedProblems={generatedProblems}
+        activeGeneratedIndex={activeGeneratedIndex}
+        onSelectGeneratedProblem={handleSelectGeneratedProblem}
+        isSidebarOpen={isProblemSidebarOpen}
+        onToggleSidebar={() => setIsProblemSidebarOpen((prev) => !prev)}
         isCodeRunning={isCodeRunning}
         isSubmitLoading={isSubmitLoading}
         onRunCode={handleCodeRun}
@@ -534,8 +690,166 @@ export default function ProblemPage() {
         onSelectLayout={handleSelectLayout}
       />
 
-      {/* Main Workspace with Horizontal & Vertical Resizable Panels */}
-      <div className="flex-1 w-full px-2.5 pb-2.5 pt-0 overflow-hidden">
+      {/* Main Workspace with Collapsible Problem List Sidebar & Resizable Panels */}
+      <div className="flex-1 w-full px-2.5 pb-2.5 pt-0 overflow-hidden flex gap-2.5">
+        {isProblemSidebarOpen && (
+          <aside className="w-64 shrink-0 h-full rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] flex flex-col overflow-hidden shadow-sm">
+            <div className="flex items-center justify-between px-3 py-2.5 border-b border-neutral-200 dark:border-neutral-800">
+              <div className="flex items-center gap-2 min-w-0">
+                <Layers className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                  {problemSlots.length > 0
+                    ? `Problem List (${problemSlots.filter((s) => s.status === "done").length}/${problemSlots.length})`
+                    : generatedProblems.length > 0
+                    ? `Problem List (${generatedProblems.length})`
+                    : "Problem List"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsProblemSidebarOpen(false)}
+                className="p-1 rounded text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                title="Close sidebar"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+              {problemSlots.length > 0 ? (
+                problemSlots.map((slot, idx) => {
+                  const isActive = idx === activeGeneratedIndex && slot.status === "done";
+                  const prob = slot.problem;
+                  const diffLevel = prob?.level || prob?.difficulty || "Medium";
+                  const diffColor =
+                    diffLevel === "Easy"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : diffLevel === "Hard"
+                      ? "text-rose-600 dark:text-rose-400"
+                      : "text-amber-600 dark:text-amber-400";
+
+                  return (
+                    <button
+                      key={`${slot.label}-${idx}`}
+                      type="button"
+                      disabled={slot.status !== "done"}
+                      onClick={() => handleSelectGeneratedProblem(idx)}
+                      className={`w-full text-left px-2.5 py-2 rounded-md border transition-all ${
+                        slot.status === "done" ? "cursor-pointer" : "cursor-default opacity-80"
+                      } ${
+                        isActive
+                          ? "bg-emerald-500/10 border-emerald-500/40 text-neutral-900 dark:text-white shadow-2xs"
+                          : "border-transparent hover:bg-neutral-100 dark:hover:bg-white/[0.04] text-neutral-700 dark:text-neutral-300"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2">
+                        <span
+                          className={`mt-0.5 text-[11px] font-mono shrink-0 w-5 h-5 rounded flex items-center justify-center ${
+                            isActive
+                              ? "bg-emerald-500 text-white font-bold"
+                              : "bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400"
+                          }`}
+                        >
+                          {slot.status === "generating" ? (
+                            <Loader2 className="w-3 h-3 animate-spin text-emerald-500" />
+                          ) : (
+                            idx + 1
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-medium leading-snug line-clamp-2">
+                            {prob?.title || slot.label}
+                          </div>
+                          <div className="flex items-center gap-2 mt-1 text-[10px]">
+                            {slot.status === "done" && prob ? (
+                              <>
+                                <span className={`font-medium ${diffColor}`}>{diffLevel}</span>
+                                {Array.isArray(prob.topics) && prob.topics[0] && (
+                                  <span className="text-neutral-400 truncate">• {prob.topics[0]}</span>
+                                )}
+                              </>
+                            ) : slot.status === "generating" ? (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                                Generating...
+                              </span>
+                            ) : slot.status === "error" ? (
+                              <span className="text-rose-500 font-medium">Failed</span>
+                            ) : (
+                              <span className="text-neutral-400">Queued...</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })
+              ) : generatedProblems.length > 0 ? (
+                generatedProblems.map((prob, idx) => {
+                  const isActive = idx === activeGeneratedIndex;
+                  const diffLevel = prob.level || prob.difficulty || "Medium";
+                  const diffColor =
+                    diffLevel === "Easy"
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : diffLevel === "Hard"
+                      ? "text-rose-600 dark:text-rose-400"
+                      : "text-amber-600 dark:text-amber-400";
+
+                  return (
+                    <button
+                      key={`${prob.title}-${idx}`}
+                      type="button"
+                      onClick={() => handleSelectGeneratedProblem(idx)}
+                      className={`w-full text-left px-2.5 py-2 rounded-md border transition-all cursor-pointer ${
+                        isActive
+                          ? "bg-emerald-500/10 border-emerald-500/40 text-neutral-900 dark:text-white shadow-2xs"
+                          : "border-transparent hover:bg-neutral-100 dark:hover:bg-white/[0.04] text-neutral-700 dark:text-neutral-300"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2">
+                        <span
+                          className={`mt-0.5 text-[11px] font-mono shrink-0 w-5 h-5 rounded flex items-center justify-center ${
+                            isActive
+                              ? "bg-emerald-500 text-white font-bold"
+                              : "bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400"
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-medium leading-snug line-clamp-2">
+                            {prob.title}
+                          </div>
+                          <div className="flex items-center gap-2 mt-1 text-[10px]">
+                            <span className={`font-medium ${diffColor}`}>{diffLevel}</span>
+                            {Array.isArray(prob.topics) && prob.topics[0] && (
+                              <span className="text-neutral-400 truncate">• {prob.topics[0]}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })
+              ) : (
+                <div className="px-2 py-4 text-xs text-neutral-500 dark:text-neutral-400 space-y-2">
+                  <p>No multi-problem suite generated in this session yet.</p>
+                </div>
+              )}
+            </div>
+
+            <div className="p-2 border-t border-neutral-200 dark:border-neutral-800">
+              <Link
+                href="/problems"
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-white/[0.05] hover:text-neutral-900 dark:hover:text-white transition-colors no-underline"
+              >
+                <span>Browse All Problems</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </aside>
+        )}
+
+        <div className="flex-1 min-w-0 h-full overflow-hidden">
         {currentLayout === 'leet' || currentLayout === 'note-taking' || currentLayout === 'debug' ? (
           /* 3-Column Layout (Matching Leet, Note-taking, and Debug reference modes) */
           <ResizablePanelGroup key={layoutKey} direction="horizontal" className="w-full h-full">
@@ -550,12 +864,19 @@ export default function ProblemPage() {
                 setCurrentTab={setCurrentTab}
                 isAskAiOpen={isAskAiOpen}
                 onCloseAskAi={handleCloseAskAi}
+                hasBuilderHud={Boolean(liveGeneratedProblem)}
+                showBuilderHud={showBuilderHud}
+                onToggleBuilderHud={() => setShowBuilderHud((prev) => !prev)}
               />
               <div className="flex-1 overflow-y-auto min-h-0 bg-white dark:bg-[#1a1a1a]">
                 {(liveGeneratedProblem || isLiveGenerating) && currentTab === "description" ? (
                   <GammaProblemCanvas
                     problem={liveGeneratedProblem}
                     isGenerating={isLiveGenerating}
+                    skipAnimation={activeGeneratedIndex > 0 || hasAnimatedFirst}
+                    showHud={showBuilderHud}
+                    onRequestSkip={() => setHasAnimatedFirst(true)}
+                    onComplete={() => setHasAnimatedFirst(true)}
                     onSolveInEditor={handleApplyGeneratedProblem}
                   />
                 ) : !problemInfo && !liveGeneratedProblem ? (
@@ -681,12 +1002,19 @@ export default function ProblemPage() {
                 setCurrentTab={setCurrentTab}
                 isAskAiOpen={isAskAiOpen}
                 onCloseAskAi={handleCloseAskAi}
+                hasBuilderHud={Boolean(liveGeneratedProblem)}
+                showBuilderHud={showBuilderHud}
+                onToggleBuilderHud={() => setShowBuilderHud((prev) => !prev)}
               />
               <div className="flex-1 overflow-y-auto min-h-0 bg-white dark:bg-[#1a1a1a]">
                 {(liveGeneratedProblem || isLiveGenerating) && currentTab === "description" ? (
                   <GammaProblemCanvas
                     problem={liveGeneratedProblem}
                     isGenerating={isLiveGenerating}
+                    skipAnimation={activeGeneratedIndex > 0 || hasAnimatedFirst}
+                    showHud={showBuilderHud}
+                    onRequestSkip={() => setHasAnimatedFirst(true)}
+                    onComplete={() => setHasAnimatedFirst(true)}
                     onSolveInEditor={handleApplyGeneratedProblem}
                   />
                 ) : !problemInfo && !liveGeneratedProblem ? (
@@ -793,6 +1121,7 @@ export default function ProblemPage() {
             </ResizablePanel>
           </ResizablePanelGroup>
         )}
+        </div>
       </div>
     </div>
   );
