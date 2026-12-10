@@ -39,7 +39,7 @@ export default function ProblemPageBarChart() {
     const chartConfig = {
         performance: {
             label: "Submission",
-            color: "#3e3e3e",
+            color: "var(--muted-foreground)",
         },
     } satisfies ChartConfig;
 

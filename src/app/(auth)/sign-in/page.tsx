@@ -76,10 +76,10 @@ export default function SignInPage() {
       <div className="w-full">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
             Welcome Back
           </h1>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1.5">
+          <p className="text-sm text-muted-foreground mt-1.5">
             Continue solving challenges and track your coding progress.
           </p>
         </div>
@@ -88,17 +88,18 @@ export default function SignInPage() {
         <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
           {/* Email Field */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            <label htmlFor="signin-email" className="text-xs font-semibold text-foreground">
               Email
             </label>
             <input
+              id="signin-email"
               type="email"
               placeholder="Enter your email"
               {...form.register("email")}
-              className="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#141417] border border-neutral-200 dark:border-neutral-800 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none focus:border-neutral-900 dark:focus:border-neutral-200 focus:ring-1 focus:ring-neutral-900 dark:focus:ring-neutral-200 transition-all"
+              className="w-full h-11 px-3.5 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 transition-all"
             />
             {form.formState.errors.email && (
-              <p className="text-xs text-red-500">
+              <p className="text-xs text-destructive">
                 {form.formState.errors.email.message}
               </p>
             )}
@@ -107,27 +108,29 @@ export default function SignInPage() {
           {/* Password Field */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+              <label htmlFor="signin-password" className="text-xs font-semibold text-foreground">
                 Password
               </label>
               <Link
                 href="/forget-password"
-                className="text-xs text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:underline transition-colors"
+                className="text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors"
               >
                 Forgot password?
               </Link>
             </div>
             <div className="relative">
               <input
+                id="signin-password"
                 type={isShowingPassword ? "text" : "password"}
                 placeholder="••••••••••••"
                 {...form.register("password")}
-                className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-white dark:bg-[#141417] border border-neutral-200 dark:border-neutral-800 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none focus:border-neutral-900 dark:focus:border-neutral-200 focus:ring-1 focus:ring-neutral-900 dark:focus:ring-neutral-200 transition-all"
+                className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 transition-all"
               />
               <button
                 type="button"
+                aria-label={isShowingPassword ? "Hide password" : "Show password"}
                 onClick={() => setIsShowingPassword(!isShowingPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 {isShowingPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -137,7 +140,7 @@ export default function SignInPage() {
               </button>
             </div>
             {form.formState.errors.password && (
-              <p className="text-xs text-red-500">
+              <p className="text-xs text-destructive">
                 {form.formState.errors.password.message}
               </p>
             )}
@@ -147,7 +150,7 @@ export default function SignInPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-11 rounded-xl bg-neutral-950 hover:bg-neutral-900 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 font-semibold text-sm shadow-md shadow-neutral-950/10 dark:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
+            className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
           >
             {isSubmitting ? (
               <>
@@ -162,8 +165,8 @@ export default function SignInPage() {
 
         {/* Divider */}
         <div className="relative flex items-center justify-center my-6">
-          <div className="border-t border-neutral-200 dark:border-neutral-800 w-full" />
-          <span className="bg-white dark:bg-[#0a0a0c] px-3 text-xs text-neutral-400 dark:text-neutral-500 font-medium absolute">
+          <div className="border-t border-border w-full" />
+          <span className="bg-background px-3 text-xs text-muted-foreground font-medium absolute">
             or
           </span>
         </div>
@@ -173,9 +176,9 @@ export default function SignInPage() {
           <button
             type="button"
             onClick={() => signIn("google", { callbackUrl: "/problems" })}
-            className="w-full h-11 rounded-xl bg-white dark:bg-[#141417] hover:bg-neutral-50 dark:hover:bg-[#1a1a1e] border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center gap-3 transition-all cursor-pointer shadow-2xs"
+            className="w-full h-11 rounded-xl bg-card hover:bg-accent border border-border text-xs font-semibold text-foreground flex items-center justify-center gap-3 transition-all cursor-pointer shadow-2xs"
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24">
+            <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="#4285F4"
                 d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
@@ -199,15 +202,11 @@ export default function SignInPage() {
 
         {/* Footer Navigation Link */}
         <div className="mt-7 text-center">
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-muted-foreground">
             Don't have an account?{" "}
             <Link
               href="/sign-up"
-              onClick={(e) => {
-                e.preventDefault();
-                router.push("/sign-up");
-              }}
-              className="font-semibold text-neutral-900 dark:text-white hover:underline transition-all cursor-pointer"
+              className="font-semibold text-foreground hover:underline transition-all cursor-pointer"
             >
               Sign up
             </Link>

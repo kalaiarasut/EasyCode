@@ -9,7 +9,6 @@ import {
   Trash2,
   Brain,
   Sliders,
-  Sparkles,
   Server,
   Zap,
   ShieldCheck,
@@ -22,12 +21,10 @@ import {
   HardDrive,
   Terminal,
   Activity,
-  Lock,
   Presentation,
   FileText,
   BookOpen,
   TestTube2,
-  Rocket,
   FileSpreadsheet,
   Download,
   Code2,
@@ -376,7 +373,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
       category: newSkillCategory,
       description: newSkillDescription.trim() || "Custom AI Skill",
       badge: "Custom Skill",
-      iconName: "Sparkles",
+      iconName: "Code2",
       enabled: true,
       systemPromptModifier: newSkillPromptModifier.trim(),
       outputFormat: "markdown",
@@ -1695,26 +1692,24 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
 
         <button
           onClick={() => setActiveTab("skills")}
-          className={`pb-2.5 transition-colors relative whitespace-nowrap flex items-center gap-1.5 ${
+          className={`pb-2.5 transition-colors relative whitespace-nowrap ${
             activeTab === "skills"
               ? "text-[#1C1B19] dark:text-white font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-[#1C1B19] dark:after:bg-white"
               : "text-[#7A756C] dark:text-[#8C8880] hover:text-[#1C1B19] dark:hover:text-white"
           }`}
         >
-          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          <span>AI Skills & Generators</span>
+          AI Skills &amp; Generators
         </button>
 
         <button
           onClick={() => setActiveTab("rules")}
-          className={`pb-2.5 transition-colors relative whitespace-nowrap flex items-center gap-1.5 ${
+          className={`pb-2.5 transition-colors relative whitespace-nowrap ${
             activeTab === "rules"
               ? "text-[#1C1B19] dark:text-white font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-[#1C1B19] dark:after:bg-white"
               : "text-[#7A756C] dark:text-[#8C8880] hover:text-[#1C1B19] dark:hover:text-white"
           }`}
         >
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-          <span>Rules & Directives</span>
+          Rules &amp; Directives
         </button>
 
         <button
@@ -1985,8 +1980,8 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
           {/* SECTION 1: FRONTIER COMMERCIAL & REASONING LABS */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-              <Sparkles className="w-3.5 h-3.5 text-neutral-500" />
-              <span>Frontier Commercial & Reasoning Labs</span>
+              <Cpu className="w-3.5 h-3.5 text-neutral-500" />
+              <span>Frontier Commercial &amp; Reasoning Labs</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -2022,8 +2017,8 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
           <div className="space-y-3 pt-4 border-t border-[#E8E4DB] dark:border-[#2D2B28]">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-                <Zap className="w-3.5 h-3.5 text-neutral-500" />
-                <span>Open-Source Mega Hubs & Universal Serverless Edge Providers</span>
+                <Server className="w-3.5 h-3.5 text-neutral-500" />
+                <span>Open-Source Mega Hubs &amp; Universal Serverless Edge Providers</span>
               </div>
               <span className="text-[10px] text-neutral-400 font-mono">LLMs • Code • Vision • Audio</span>
             </div>
@@ -2056,8 +2051,8 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
             {/* Explanatory Notice: Universal engines already power visual synthesis */}
             <div className="p-3 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[#DFDAD0] dark:border-[#383532] text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed space-y-1">
               <div className="flex items-center gap-1.5 font-medium text-neutral-900 dark:text-neutral-100">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Universal Hubs & Multimodal Pipelines</span>
+                <Layers className="w-3.5 h-3.5 text-amber-500" />
+                <span>Universal Hubs &amp; Multimodal Pipelines</span>
               </div>
               <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
                 All-in-one multimodal platforms (<strong>Google Gemini</strong>, <strong>OpenAI GPT-4o</strong>) and universal hubs (<strong>Hugging Face</strong>, <strong>Cloudflare Workers AI</strong>) configured in Sections 1 & 3 already power image synthesis automatically. The studios below provide dedicated standalone image & video rendering pipelines:
@@ -2087,7 +2082,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
             {/* Explanatory Notice: Gemini / OpenAI / Groq / Cloudflare already power audio tools */}
             <div className="p-3 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-[#DFDAD0] dark:border-[#383532] text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed space-y-1">
               <div className="flex items-center gap-1.5 font-medium text-neutral-900 dark:text-neutral-100">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <Volume2 className="w-3.5 h-3.5 text-amber-500" />
                 <span>Unified Multimodal Engines</span>
               </div>
               <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
@@ -2211,7 +2206,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
                           )
                         ) : isCfHosted ? (
                           <div className="group relative flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/[0.04] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.08] text-[10px] font-mono text-[#524E48] dark:text-[#A8A49D] cursor-help">
-                            <Zap className="w-3 h-3 text-amber-600/80 dark:text-amber-400/80" />
+                            <Server className="w-3 h-3 text-amber-600/80 dark:text-amber-400/80" />
                             <span>Hosted Free Access</span>
                             <Info className="w-3 h-3 text-[#8C877D] dark:text-[#6E6A63]" />
                             <div className="pointer-events-none absolute right-0 top-full mt-1 z-30 hidden group-hover:block w-60 p-2 rounded-lg bg-[#1C1B19] text-[#EDEDEB] dark:bg-[#ECE8DF] dark:text-[#1C1B19] text-[11px] font-sans font-normal shadow-lg border border-black/10 dark:border-white/10 leading-snug">
@@ -2520,7 +2515,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
           {/* VIEW WHOLE SKILL MODAL */}
           {selectedSkillToView && (
             <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="w-full max-w-2xl bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-2xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+              <div className="w-full max-w-2xl bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-2xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto thin-scrollbar">
                 <div className="flex items-start justify-between gap-4 pb-3 border-b border-black/[0.05] dark:border-white/[0.05]">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -2577,7 +2572,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
                         <span>Copy Modifier</span>
                       </button>
                     </div>
-                    <pre className="p-3.5 rounded-xl bg-[#1C1B19] text-neutral-200 dark:bg-[#181716] font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-56 overflow-y-auto border border-white/[0.08]">
+                    <pre className="p-3.5 rounded-xl bg-[#1C1B19] text-neutral-200 dark:bg-[#181716] font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-56 overflow-y-auto thin-scrollbar border border-white/[0.08]">
                       {selectedSkillToView.systemPromptModifier || "(No modifier specified)"}
                     </pre>
                   </div>
@@ -2646,7 +2641,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
           {/* EDIT SKILL MODAL */}
           {editingSkill && (
             <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="w-full max-w-lg bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-2xl p-6 shadow-2xl space-y-4 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+              <div className="w-full max-w-lg bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-2xl p-6 shadow-2xl space-y-4 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto thin-scrollbar">
                 <div className="flex items-center justify-between pb-2 border-b border-black/[0.05] dark:border-white/[0.05]">
                   <div className="flex items-center gap-2">
                     <Pencil className="w-4 h-4 text-amber-500" />
@@ -2797,8 +2792,8 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
               <div className="w-full max-w-md bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-2xl p-5 shadow-2xl space-y-4 animate-in zoom-in-95">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-sm text-neutral-900 dark:text-white">Add Custom AI Skill</h3>
-                  <button onClick={() => setShowAddSkillModal(false)} className="text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer">
-                    ✕
+                  <button type="button" aria-label="Close skill modal" onClick={() => setShowAddSkillModal(false)} className="text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer">
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
@@ -3001,8 +2996,8 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
               <div className="w-full max-w-md bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-2xl p-5 shadow-2xl space-y-4 animate-in zoom-in-95">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-sm text-neutral-900 dark:text-white">Add System Rule Directive</h3>
-                  <button onClick={() => setShowAddRuleModal(false)} className="text-neutral-400 hover:text-neutral-900 dark:hover:text-white">
-                    ✕
+                  <button type="button" aria-label="Close rule modal" onClick={() => setShowAddRuleModal(false)} className="text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer">
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
@@ -3401,7 +3396,7 @@ export default function SettingsView({ currentModel, onModelSelect }: SettingsVi
                   style={{ fontSize: `${workspaceScale}rem`, lineHeight: "1.55" }}
                   className="text-neutral-800 dark:text-neutral-200 transition-all font-sans"
                 >
-                  EasyCode AI implements optimal graph traversals with <code className="px-1 py-0.5 rounded bg-black/[0.06] dark:bg-white/[0.08] font-mono text-[0.9em] text-amber-600 dark:text-amber-400">O(V + E)</code> time complexity.
+                  Qode AI implements optimal graph traversals with <code className="px-1 py-0.5 rounded bg-black/[0.06] dark:bg-white/[0.08] font-mono text-[0.9em] text-amber-600 dark:text-amber-400">O(V + E)</code> time complexity.
                 </div>
               </div>
             </div>

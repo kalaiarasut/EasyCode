@@ -80,12 +80,12 @@ export const BUILT_IN_SKILLS: AiSkill[] = [
     name: "Enterprise SVG Vector Designer",
     mentionKey: "@svg",
     category: "Design",
-    description: "Architect high-craft, publication-grade SVG vector diagrams (memory layouts, pointer traces, data structure trees, system architecture) built strictly in the EasyCode Obsidian/Cream design system.",
+    description: "Architect high-craft, publication-grade SVG vector diagrams (memory layouts, pointer traces, data structure trees, system architecture) built strictly in the Qode Obsidian/Cream design system.",
     badge: "Enterprise SVG",
     iconName: "Layers",
     enabled: true,
     systemPromptModifier: `You are an Enterprise SVG Vector Design Architect. When generating an SVG vector diagram or when @svg is requested:
-1. DESIGN SYSTEM & PALETTE (Strictly match EasyCode Obsidian / Cream theme):
+1. DESIGN SYSTEM & PALETTE (Strictly match Qode Obsidian / Cream theme):
    - Background Canvas: Dark mode #1C1B19 (Obsidian Charcoal) with rx="16", or Light mode #FBF9F4 (Warm Cream) with rx="16".
    - Cards / Memory Slots / Nodes: #242321 (dark) or #FFFFFF (light), stroke="#383532" (dark) or #DFDAD0" (light), stroke-width="1.2", rx="8".
    - Primary Text & Values: #EDEDEB (crisp white) in dark mode, #1C1B19 in light mode.
@@ -301,9 +301,9 @@ export const DEFAULT_AI_RULES: AiRule[] = [
   {
     id: "enterprise-svg-rule",
     title: "Enterprise SVG Vector Diagrams (Theme & Strict Tiers)",
-    description: "When asked for a visual trace, memory layout, array state, pointer diagram, or visual representation, generate a standalone SVG in the EasyCode Obsidian/Cream theme. If not asked for visual diagrams, do not generate SVG.",
+    description: "When asked for a visual trace, memory layout, array state, pointer diagram, or visual representation, generate a standalone SVG in the Qode Obsidian/Cream theme. If not asked for visual diagrams, do not generate SVG.",
     category: "Design",
-    ruleText: "VISUAL SVG RULE: When the user asks for a visual trace, memory layout, array state, pointer diagram, or visual representation (with or without @svg), construct an Enterprise SVG in the EasyCode Obsidian/Cream theme (#1C1B19, #242321, #383532, #F59E0B) with strict 190px vertical tiers and zero overlapping text. If not asked for visual representation, do NOT output SVG code.",
+    ruleText: "VISUAL SVG RULE: When the user asks for a visual trace, memory layout, array state, pointer diagram, or visual representation (with or without @svg), construct an Enterprise SVG in the Qode Obsidian/Cream theme (#1C1B19, #242321, #383532, #F59E0B) with strict 190px vertical tiers and zero overlapping text. If not asked for visual representation, do NOT output SVG code.",
     enabled: true,
     isBuiltIn: true,
   },

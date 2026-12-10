@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="w-full min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center bg-[#F9F9FB] dark:bg-[#0B0B0E]">
+    <main className="w-full min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center bg-background">
       <MacropadNotFound />
     </main>
   );

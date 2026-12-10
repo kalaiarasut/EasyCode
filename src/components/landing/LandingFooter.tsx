@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Github, Twitter, Linkedin, Youtube, Instagram, Send } from "lucide-react";
+import { Github, Linkedin, Youtube, Instagram } from "lucide-react";
 
 export default function LandingFooter() {
   return (
@@ -37,19 +37,17 @@ export default function LandingFooter() {
           
           {/* Left Column: Brand, Tagline, & CTA */}
           <div className="md:col-span-5 space-y-6">
-            <Link href="/" className="flex items-center gap-2.5 group inline-flex">
-              <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-[#141312] shadow-sm font-mono font-bold text-sm">
-                E
-              </div>
+            <Link href="/" className="inline-flex items-center gap-0.5 group">
+              <img src="/qode-logo.png" alt="Qode" className="w-8 h-8 object-contain" />
               <span className="font-sans text-xl font-bold tracking-tight text-white">
-                EasyCode<span className="text-amber-400 font-normal">.ai</span>
+                ode
               </span>
             </Link>
 
             <h3 className="text-2xl sm:text-3xl font-sans font-medium text-white max-w-sm leading-snug">
-              Code with the calm of a{" "}
+              Code with the calm of{" "}
               <span className="font-serif italic font-normal text-amber-200/90">
-                goodmorning.
+                clarity.
               </span>
             </h3>
 
@@ -64,7 +62,7 @@ export default function LandingFooter() {
             </div>
 
             <p className="text-[11px] font-mono text-neutral-500 pt-2">
-              © 2026 EasyCode • Crafted by Avijit Hira & contributors.
+              © 2026 Qode • Crafted by Avijit Hira & contributors.
             </p>
           </div>
 
@@ -196,15 +194,15 @@ export default function LandingFooter() {
           </div>
 
           {/* Giant Outlined Wordmark Bleeding off the bottom */}
-          <div className="w-full select-none pointer-events-none overflow-hidden text-center pt-4">
-            <h1
+          <div className="w-full select-none pointer-events-none overflow-hidden text-center pt-4" aria-hidden="true">
+            <div
               className="text-[17vw] font-sans font-black tracking-tighter leading-none text-transparent"
               style={{
                 WebkitTextStroke: "1.5px rgba(255, 255, 255, 0.12)",
               }}
             >
-              EasyCode
-            </h1>
+              Qode
+            </div>
           </div>
         </div>
       </div>

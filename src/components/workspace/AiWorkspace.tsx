@@ -16,9 +16,7 @@ import {
   Zap,
   BookOpen,
   TestTube2,
-  Rocket,
   Layers,
-  Sparkles,
   Share2,
   ChevronDown,
   Moon,
@@ -60,6 +58,9 @@ import {
   Trash2,
   ArrowDown,
   Pencil,
+  ChevronsUpDown,
+  Menu,
+  Gauge,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabaseClient";
@@ -122,14 +123,14 @@ const getLanguageExtension = (lang?: string): string => {
   return "txt";
 };
 
-// Model Thinking State Clusters from Claudionary (https://claudionary.com/)
+// Model Thinking State Clusters
 const MODEL_STATE_CLUSTERS = {
   ingestion: ["Perusing", "Deciphering", "Inferring", "Parsing", "Dissecting", "Absorbing", "Surveying"],
-  cognition: ["Pondering", "Cogitating", "Ruminating", "Contemplating", "Deliberating", "Mulling", "Philosophising"],
-  fermentation: ["Brewing", "Simmering", "Marinating", "Percolating", "Caramelizing", "Baking", "Tempering"],
-  synthesis: ["Synthesizing", "Architecting", "Wrangling", "Assembling", "Forging", "Crafting", "Harmonizing"],
-  playful: ["Noodling", "Clauding", "Combobulating", "Quantumizing", "Tinkering", "Booping", "Flibbertigibbeting"],
-  manifestation: ["Actualizing", "Manifesting", "Unfurling", "Actioning", "Accomplishing", "Beaming", "Polishing"],
+  cognition: ["Pondering", "Analyzing", "Evaluating", "Examining", "Reasoning", "Inspecting", "Tracing"],
+  fermentation: ["Processing", "Checking", "Validating", "Comparing", "Verifying", "Refining", "Structuring"],
+  synthesis: ["Synthesizing", "Architecting", "Drafting", "Assembling", "Composing", "Building", "Formatting"],
+  playful: ["Computing", "Optimizing", "Mapping", "Connecting", "Resolving", "Compiling", "Iterating"],
+  manifestation: ["Finalizing", "Completing", "Preparing", "Rendering", "Finishing", "Polishing"],
 };
 
 const DOT_SEQUENCE = [".", "..", "...", "..", "."];
@@ -299,9 +300,10 @@ const ALL_MODELS: ModelDefinition[] = [
 ];
 
 export default function AiWorkspace() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const { data: session } = useSession();
   const [mounted, setMounted] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [activeView, setActiveView] = useState<"chat" | "settings">("chat");
   const [activeModel, setActiveModel] = useState<string>(() => {
@@ -334,6 +336,7 @@ export default function AiWorkspace() {
   const [showChatModelDropdown, setShowChatModelDropdown] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showTopicDropdown, setShowTopicDropdown] = useState(false);
+  const [isPromptCompact, setIsPromptCompact] = useState(false);
 
   // Visual / Media Engine State
   const [activeVisualEngine, setActiveVisualEngine] = useState<string>(() => {
@@ -344,7 +347,10 @@ export default function AiWorkspace() {
     }
   });
   const [showVisualEngineDropdown, setShowVisualEngineDropdown] = useState(false);
+  const [showHeaderVisualDropdown, setShowHeaderVisualDropdown] = useState(false);
   const visualEngineDropdownRef = useRef<HTMLDivElement>(null);
+  const headerVisualDropdownRef = useRef<HTMLDivElement>(null);
+  const topModelDropdownRef = useRef<HTMLDivElement>(null);
 
   const activeVisualEngineObj = useMemo(() => {
     return ALL_VISUAL_ENGINES.find((e) => e.id === activeVisualEngine) || ALL_VISUAL_ENGINES[0];
@@ -396,9 +402,9 @@ export default function AiWorkspace() {
     if (!isResizingSidebar) return;
 
     const handleMouseMove = (e: MouseEvent) => {
-      const minWidth = 256; // Strict minimum
-      const maxWidth = Math.min(500, window.innerWidth * 0.45);
-      const newWidth = Math.max(minWidth, Math.min(maxWidth, e.clientX));
+      const minWidth = 256;
+      const maxWidth = Math.min(560, (window.innerWidth / workspaceScale) * 0.45);
+      const newWidth = Math.max(minWidth, Math.min(maxWidth, e.clientX / workspaceScale));
       setSidebarWidth(newWidth);
     };
 
@@ -968,6 +974,12 @@ export default function AiWorkspace() {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
         setShowProfileMenu(false);
       }
+      if (topModelDropdownRef.current && !topModelDropdownRef.current.contains(event.target as Node)) {
+        setShowModelDropdown(false);
+      }
+      if (headerVisualDropdownRef.current && !headerVisualDropdownRef.current.contains(event.target as Node)) {
+        setShowHeaderVisualDropdown(false);
+      }
       if (chatModelDropdownRef.current && !chatModelDropdownRef.current.contains(event.target as Node)) {
         setShowChatModelDropdown(false);
       }
@@ -1238,10 +1250,10 @@ export default function AiWorkspace() {
   ];
 
   const platformModes = [
-    { label: "Generate Problem", icon: Zap },
+    { label: "Generate Problem", icon: Terminal },
     { label: "Explain Algorithm", icon: BookOpen },
     { label: "Test Cases & Edge Cases", icon: TestTube2 },
-    { label: "Optimize Time & Space", icon: Rocket },
+    { label: "Optimize Time & Space", icon: Gauge },
     { label: "System Design", icon: Layers },
   ];
 
@@ -1304,7 +1316,7 @@ export default function AiWorkspace() {
       placeholder: "e.g. Design a distributed real-time code execution engine with sandboxing and memory isolation...",
       prompts: [
         "Design a distributed real-time code execution engine with sandboxing, timeout limits, and memory isolation",
-        "Architect an enterprise LeetCode contest leaderboard system handling 100K concurrent score updates",
+        "Architect an enterprise Qode contest leaderboard system handling 100K concurrent score updates",
         "Design an in-memory LRU cache with O(1) read/write, TTL eviction, and thread-safe concurrency",
         "Architect a high-throughput API rate limiter using Sliding Window Counter and Token Bucket algorithms",
         "Design a resilient collaborative code editor syncing state with Operational Transformation / CRDTs",
@@ -2126,7 +2138,7 @@ export default function AiWorkspace() {
           } catch (e) {}
           toast.info(`${data.fallbackFrom} hit quota limit — switched to ${cleanModelName(data.modelUsed || data.actualModelId)}`);
         }
-        accumulatedText = data?.output || "I'm EasyCode AI. How can I help you code, analyze algorithms, or design software today?";
+        accumulatedText = data?.output || "I'm Qode AI. How can I help you code, analyze algorithms, or design software today?";
         if (data?.modelUsed) finalModelUsed = data.modelUsed;
       }
 
@@ -2204,6 +2216,7 @@ export default function AiWorkspace() {
     setStreamingMessageId(null);
     setActiveView("chat");
     setMessages([]);
+    setIsPromptCompact(false);
     setPrompt("");
     textareaRef.current?.focus();
   };
@@ -2253,14 +2266,310 @@ export default function AiWorkspace() {
   const username = session?.user?.name || (session?.user as any)?.username || "Developer";
   const userEmail = session?.user?.email || "";
 
-  const renderPromptBox = () => (
+  const renderVisualEngineMenuContent = (onClose: () => void, searchName: string) => (
+    <>
+      <div className="p-2 border-b border-black/[0.04] dark:border-white/[0.04]">
+        <input
+          type="search"
+          name={searchName}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          data-form-type="other"
+          data-1p-ignore="true"
+          data-lpignore="true"
+          data-bwignore="true"
+          value={visualEngineSearch}
+          onChange={(e) => setVisualEngineSearch(e.target.value)}
+          placeholder="Search media engines..."
+          className="w-full px-2.5 py-1 text-xs rounded-md bg-black/[0.03] dark:bg-white/[0.04] border border-neutral-200 dark:border-neutral-700 outline-hidden font-sans"
+          autoFocus
+        />
+      </div>
+
+      <div className="py-1">
+        {filteredVisualEngines.map((eng) => {
+          const isHosted =
+            Boolean(serverHostedKeys[eng.requiredKey]) &&
+            !(apiKeys[eng.requiredKey] && apiKeys[eng.requiredKey].trim().length > 5);
+          return (
+            <button
+              key={eng.id}
+              type="button"
+              onClick={() => {
+                setActiveVisualEngine(eng.id);
+                try {
+                  localStorage.setItem("easycode_visual_engine", eng.id);
+                } catch (e) {}
+                onClose();
+                toast.success(`Selected ${cleanModelName(eng.name)} for image/video generation`);
+              }}
+              className={`w-full text-left px-3 py-2 transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                activeVisualEngine === eng.id
+                  ? "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-950 dark:text-white font-semibold"
+                  : "text-[#524E48] dark:text-[#A8A49D] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <ProviderLogo provider={eng.provider} modelId={eng.id} className="w-3.5 h-3.5 shrink-0 text-current" />
+                <div className="flex flex-col min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="truncate">{cleanModelName(eng.name)}</span>
+                    {isHosted && (
+                      <span className="text-[9px] font-sans font-medium px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                        Provided Free
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] font-sans opacity-60 truncate">{eng.provider} • {eng.badge}</span>
+                </div>
+              </div>
+              {activeVisualEngine === eng.id && <Check className="w-3.5 h-3.5 shrink-0" />}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="pt-1 mt-1 border-t border-black/[0.04] dark:border-white/[0.04] px-2 pb-1">
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            setActiveView("settings");
+          }}
+          className="w-full text-center py-1.5 text-[11px] font-sans font-medium text-neutral-600 dark:text-neutral-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] rounded-lg transition-colors cursor-pointer"
+        >
+          Configure Media Keys in Settings →
+        </button>
+      </div>
+    </>
+  );
+
+  const renderPlusMenuButton = () => (
+    <div className="relative shrink-0" ref={plusMenuRef}>
+      <button
+        type="button"
+        onClick={() => setShowPlusMenu(!showPlusMenu)}
+        aria-label="Attach files, skills, and tools"
+        className={`w-8 h-8 rounded-xl border transition-all flex items-center justify-center cursor-pointer shadow-2xs ${
+          showPlusMenu
+            ? "bg-[#1C1B19] text-white dark:bg-white dark:text-[#1C1B19] border-transparent"
+            : "border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-white/[0.04] hover:bg-white dark:hover:bg-white/[0.08] text-neutral-700 dark:text-neutral-300"
+        }`}
+        title="Attach files, skills, and tools"
+      >
+        <Plus className={`w-4 h-4 transition-transform duration-200 ${showPlusMenu ? "rotate-45" : ""}`} />
+      </button>
+
+      {showPlusMenu && (
+        <div
+          className="absolute bottom-full left-0 mb-2.5 w-72 md:w-84 bg-[#FBF9F4] dark:bg-[#1E1D1B] border border-[#DFDAD0] dark:border-[#383532] rounded-2xl shadow-xl dark:shadow-2xl p-1.5 z-50 animate-in fade-in text-xs"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setShowPlusMenu(false);
+              fileInputRef.current?.click();
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
+          >
+            <Paperclip className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
+            <div className="flex items-baseline gap-2 flex-wrap min-w-0">
+              <span className="font-medium text-[#1C1B19] dark:text-white text-[13px]">Add photos & files</span>
+              <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Upload from computer</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowPlusMenu(false);
+              if (userHistory.length > 0) {
+                toast.info(`Viewing recent library (${userHistory.length} saved sessions)`);
+              } else {
+                toast.info("No saved library items yet. Your generated problems and files will appear here.");
+              }
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
+          >
+            <FolderOpen className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
+            <div className="flex items-baseline gap-2 flex-wrap min-w-0">
+              <span className="font-medium text-[#1C1B19] dark:text-white text-[13px]">Add from library</span>
+              <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Browse and search your files</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowPlusMenu(false);
+              const next = !isImageMode;
+              setIsImageMode(next);
+              if (next) {
+                toast.success("Image Generation Mode enabled: Describe any visual, diagram, or artwork.");
+              } else {
+                toast.info("Image Generation Mode disabled");
+              }
+              textareaRef.current?.focus();
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
+          >
+            <ImageIcon className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
+            <div className="flex items-baseline gap-2 flex-wrap min-w-0">
+              <span className="font-medium text-[#1C1B19] dark:text-white text-[13px] flex items-center gap-1.5">
+                <span>Create image</span>
+                {isImageMode && <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400" />}
+              </span>
+              <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">FLUX.1 / DALL-E</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowPlusMenu(false);
+              setPrompt("/video ");
+              textareaRef.current?.focus();
+              toast.info("Video Generation: Type what video or motion you want to render.");
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
+          >
+            <Film className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
+            <div className="flex items-baseline gap-2 flex-wrap min-w-0">
+              <span className="font-medium text-[#1C1B19] dark:text-white text-[13px]">
+                <span>Generate video</span>
+              </span>
+              <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Motion AI / Wan 2.1</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowPlusMenu(false);
+              setPrompt("/flowchart ");
+              textareaRef.current?.focus();
+              toast.info("Flowchart Studio: Describe the system architecture, logic loop, or algorithm flow.");
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
+          >
+            <Network className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
+            <div className="flex items-baseline gap-2 flex-wrap min-w-0">
+              <span className="font-medium text-[#1C1B19] dark:text-white text-[13px]">
+                <span>Build flowchart</span>
+              </span>
+              <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Mermaid Architecture</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowPlusMenu(false);
+              const next = !isOnlineEnabled;
+              setIsOnlineEnabled(next);
+              if (next) {
+                toast.success("Web search enabled: Real-time info");
+              } else {
+                toast.info("Web search disabled");
+              }
+            }}
+            className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
+          >
+            <Globe className="w-4 h-4 shrink-0 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white transition-colors" />
+            <div className="flex items-baseline gap-2 flex-wrap min-w-0">
+              <span className="font-medium text-[#1C1B19] dark:text-white text-[13px] flex items-center gap-1.5">
+                <span>Web search</span>
+                {isOnlineEnabled && <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />}
+              </span>
+              <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Find real-time news and info</span>
+            </div>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderPromptActionIcons = (compactSize = false) => (
+    <div className="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={() => setIsRecordingAudio((prev) => !prev)}
+        aria-label={isRecordingAudio ? "Stop voice input" : "Voice input"}
+        className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
+          isRecordingAudio
+            ? "bg-black/[0.08] text-neutral-900 dark:bg-white/[0.1] dark:text-white animate-pulse"
+            : "text-[#7A756C] dark:text-[#8C8880] hover:text-[#1C1B19] dark:hover:text-white"
+        }`}
+        title={isRecordingAudio ? "Stop voice input" : "Voice input (Groq Whisper Large v3)"}
+      >
+        <Mic className="w-4 h-4" />
+      </button>
+
+      {/* Send / Stop Button */}
+      {isLoading ? (
+        <button
+          type="button"
+          onClick={handleCancelGeneration}
+          aria-label="Stop generating"
+          className={`${compactSize ? "w-8 h-8" : "w-9 h-9"} rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-xs bg-[#1C1B19] text-white hover:bg-black dark:bg-white dark:text-[#1C1B19] dark:hover:bg-neutral-100 shrink-0`}
+          title="Stop generating"
+        >
+          <Square className="w-3.5 h-3.5 fill-current" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => handleSend()}
+          aria-label="Send message"
+          disabled={!prompt.trim() && uploadedDocs.length === 0}
+          className={`${compactSize ? "w-8 h-8" : "w-9 h-9"} rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0 ${
+            prompt.trim() || uploadedDocs.length > 0
+              ? "bg-[#1C1B19] text-white hover:bg-black dark:bg-white dark:text-[#1C1B19] dark:hover:bg-neutral-100 shadow-neutral-900/10"
+              : "bg-black/[0.06] dark:bg-white/[0.06] text-[#9E9A91] dark:text-[#615E57] cursor-not-allowed"
+          }`}
+          title="Send message"
+        >
+          <ArrowUp className="w-4 h-4 stroke-[2.5]" />
+        </button>
+      )}
+    </div>
+  );
+
+  const renderPromptBox = () => {
+    const isCompact = messages.length > 0 && isPromptCompact;
+
+    return (
     <div
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className="relative z-30 w-full bg-[#ECE8DF]/70 dark:bg-[#282624]/70 backdrop-blur-xl border border-[#DFDAD0] dark:border-[#383532] rounded-2xl shadow-lg shadow-black/[0.02] dark:shadow-black/20 p-3.5 transition-all focus-within:border-black/20 dark:focus-within:border-white/20"
+      className={`relative z-30 w-full bg-[#ECE8DF]/92 dark:bg-[#282624]/92 backdrop-blur-xl border border-[#DFDAD0] dark:border-[#383532] rounded-2xl shadow-lg shadow-black/[0.02] dark:shadow-black/20 transition-all duration-300 ease-in-out focus-within:border-black/20 dark:focus-within:border-white/20 ${
+        isCompact ? "px-3 py-2" : "p-3.5"
+      }`}
     >
+      {/* Top-Right Compact/Expand Dropdown Toggle (After Generation) */}
+      {messages.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            setShowPlusMenu(false);
+            setShowTopicDropdown(false);
+            setShowChatModelDropdown(false);
+            setShowVisualEngineDropdown(false);
+            setIsPromptCompact((prev) => !prev);
+          }}
+          aria-label={isCompact ? "Expand chat composer" : "Minimize chat composer"}
+          title={isCompact ? "Expand chat composer" : "Minimize chat composer"}
+          className={`absolute right-2.5 z-20 p-1 rounded-lg text-[#7A756C] dark:text-[#8C8880] hover:text-[#1C1B19] dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-all duration-300 cursor-pointer ${
+            isCompact ? "top-1/2 -translate-y-1/2" : "top-2.5"
+          }`}
+        >
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${isCompact ? "rotate-180" : ""}`} />
+        </button>
+      )}
       {/* Hidden File Input for Any Extension */}
       <input
         ref={fileInputRef}
@@ -2285,7 +2594,7 @@ export default function AiWorkspace() {
             <span>Mention AI Skill</span>
             <span className="text-[10px]">↑↓ navigate • Enter/Tab insert</span>
           </div>
-          <div className="max-h-52 overflow-y-auto p-1 space-y-0.5">
+          <div className="max-h-52 overflow-y-auto thin-scrollbar p-1 space-y-0.5">
             {matchingSkills.map((skill, idx) => (
               <button
                 key={skill.id}
@@ -2336,73 +2645,84 @@ export default function AiWorkspace() {
         </div>
       )}
 
-      {/* Uploaded Document Chips */}
-      {uploadedDocs.length > 0 && (
-        <div className="flex items-center gap-1.5 flex-wrap pb-2 mb-2 border-b border-black/[0.04] dark:border-white/[0.04]">
-          {uploadedDocs.map((doc) => {
-            const Icon = getFileIcon(doc.name);
-            return (
-              <div
-                key={doc.id}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 dark:bg-[#1e1d1b] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-neutral-800 dark:text-neutral-200 shadow-2xs animate-in fade-in"
-              >
-                {doc.isUploading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-500" />
-                ) : (
-                  <Icon className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400" />
-                )}
-                <span className="truncate max-w-[140px]">{doc.name}</span>
-                <button
-                  onClick={() => handleRemoveDoc(doc.id)}
-                  className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-700 dark:hover:text-white transition-colors cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
+      {/* Uploaded Document Chips & Active Mode Badges (Smoothly collapse in compact mode) */}
+      {(uploadedDocs.length > 0 || isImageMode || isOnlineEnabled) && (
+        <div
+          className={`grid transition-all duration-300 ease-in-out ${
+            isCompact ? "grid-rows-[0fr] opacity-0 pointer-events-none" : "grid-rows-[1fr] opacity-100"
+          }`}
+        >
+          <div className="overflow-hidden">
+            {uploadedDocs.length > 0 && (
+              <div className="flex items-center gap-1.5 flex-wrap pb-2 mb-2 pr-7 border-b border-black/[0.04] dark:border-white/[0.04]">
+                {uploadedDocs.map((doc) => {
+                  const Icon = getFileIcon(doc.name);
+                  return (
+                    <div
+                      key={doc.id}
+                      className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 dark:bg-[#1e1d1b] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-neutral-800 dark:text-neutral-200 shadow-2xs animate-in fade-in"
+                    >
+                      {doc.isUploading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-500" />
+                      ) : (
+                        <Icon className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400" />
+                      )}
+                      <span className="truncate max-w-[140px]">{doc.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDoc(doc.id)}
+                        aria-label={`Remove ${doc.name}`}
+                        className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 text-neutral-400 hover:text-neutral-700 dark:hover:text-white transition-colors cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            )}
+
+            {(isImageMode || isOnlineEnabled) && (
+              <div className="flex items-center gap-1.5 flex-wrap pb-2 mb-1.5 pr-7">
+                {isImageMode && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#EFECE6] dark:bg-[#2A2825] text-[#1C1B19] dark:text-[#EDEDEB] border border-[#DFDAD0] dark:border-[#383532] shadow-2xs animate-in fade-in">
+                    <ImageIcon className="w-3.5 h-3.5 text-[#524E48] dark:text-[#A8A49D]" />
+                    <span>Image Mode</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400" />
+                    <button
+                      type="button"
+                      onClick={() => setIsImageMode(false)}
+                      className="hover:text-black dark:hover:text-white ml-0.5 transition-colors cursor-pointer text-[#8C877D]"
+                      title="Disable Image Mode"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
+                {isOnlineEnabled && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#EFECE6] dark:bg-[#2A2825] text-[#1C1B19] dark:text-[#EDEDEB] border border-[#DFDAD0] dark:border-[#383532] shadow-2xs animate-in fade-in">
+                    <Globe className="w-3.5 h-3.5 text-[#524E48] dark:text-[#A8A49D]" />
+                    <span>Web Search Active</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                    <button
+                      type="button"
+                      onClick={() => setIsOnlineEnabled(false)}
+                      className="hover:text-black dark:hover:text-white ml-0.5 transition-colors cursor-pointer text-[#8C877D]"
+                      title="Disable Web Search"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Active Mode Badges */}
-      {(isImageMode || isOnlineEnabled) && (
-        <div className="flex items-center gap-1.5 flex-wrap pb-2 mb-1.5">
-          {isImageMode && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#EFECE6] dark:bg-[#2A2825] text-[#1C1B19] dark:text-[#EDEDEB] border border-[#DFDAD0] dark:border-[#383532] shadow-2xs animate-in fade-in">
-              <ImageIcon className="w-3.5 h-3.5 text-[#524E48] dark:text-[#A8A49D]" />
-              <span>Image Mode</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400" />
-              <button
-                type="button"
-                onClick={() => setIsImageMode(false)}
-                className="hover:text-black dark:hover:text-white ml-0.5 transition-colors cursor-pointer text-[#8C877D]"
-                title="Disable Image Mode"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          )}
-          {isOnlineEnabled && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#EFECE6] dark:bg-[#2A2825] text-[#1C1B19] dark:text-[#EDEDEB] border border-[#DFDAD0] dark:border-[#383532] shadow-2xs animate-in fade-in">
-              <Globe className="w-3.5 h-3.5 text-[#524E48] dark:text-[#A8A49D]" />
-              <span>Web Search Active</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-              <button
-                type="button"
-                onClick={() => setIsOnlineEnabled(false)}
-                className="hover:text-black dark:hover:text-white ml-0.5 transition-colors cursor-pointer text-[#8C877D]"
-                title="Disable Web Search"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Text Input or Audio Visualizer */}
+      {/* Text Input or Audio Visualizer (Inline voice + send when minimized) */}
       {isRecordingAudio ? (
-        <div className="py-1">
+        <div className="py-1 pr-7">
           <AudioRecordingVisualizer
             isOpen={isRecordingAudio}
             onTranscription={(text) => {
@@ -2415,168 +2735,46 @@ export default function AiWorkspace() {
           />
         </div>
       ) : (
-        <textarea
-          ref={textareaRef}
-          value={prompt}
-          onChange={handlePromptChange}
-          onKeyDown={handlePromptKeyDown}
-          placeholder={
-            isImageMode
-              ? "Describe the visual flowchart, system architecture, or diagram to generate..."
-              : currentModeData.placeholder
-          }
-          className="w-full bg-transparent resize-none outline-hidden text-[#1C1B19] dark:text-[#EDEDEB] placeholder-[#8C877D] dark:placeholder-[#736F68] text-sm md:text-base min-h-[56px] leading-relaxed"
-          rows={2}
-        />
+        <div className={`flex transition-all duration-300 ${isCompact ? "items-center gap-2 pr-7" : "flex-col"}`}>
+          {isCompact && renderPlusMenuButton()}
+          <textarea
+            ref={textareaRef}
+            value={prompt}
+            onChange={handlePromptChange}
+            onKeyDown={handlePromptKeyDown}
+            placeholder={
+              messages.length > 0
+                ? ""
+                : isImageMode
+                ? "Describe the visual flowchart, system architecture, or diagram to generate..."
+                : currentModeData.placeholder
+            }
+            className={`w-full bg-transparent resize-none outline-hidden text-[#1C1B19] dark:text-[#EDEDEB] placeholder-[#8C877D] dark:placeholder-[#736F68] transition-all duration-300 ${
+              isCompact
+                ? "flex-1 min-h-[34px] max-h-[84px] py-1 text-sm leading-snug"
+                : `min-h-[56px] text-sm md:text-base leading-relaxed ${
+                    messages.length > 0 && !isImageMode && !isOnlineEnabled && uploadedDocs.length === 0 ? "pr-7" : ""
+                  }`
+            }`}
+            rows={isCompact ? 1 : 2}
+          />
+          {isCompact && renderPromptActionIcons(true)}
+        </div>
       )}
 
-      {/* Bottom Toolbar: STRICTLY SINGLE ROW, NEVER WRAPS */}
-      <div className="pt-2.5 border-t border-black/[0.04] dark:border-white/[0.04] flex items-center justify-between gap-2">
+      {/* Bottom Toolbar: Collapses smoothly when compact mode is active */}
+      <div
+        className={`grid transition-all duration-300 ease-in-out ${
+          isCompact ? "grid-rows-[0fr] opacity-0 pointer-events-none" : "grid-rows-[1fr] opacity-100"
+        }`}
+      >
+        <div className={isCompact ? "overflow-hidden" : "overflow-visible"}>
+          <div className="pt-2.5 border-t border-black/[0.04] dark:border-white/[0.04] flex flex-wrap items-center justify-between gap-2">
         
         {/* Left Controls: Plus, Mode, Model, Visual Engine */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {/* Plus (+) Button */}
-          <div className="relative shrink-0" ref={plusMenuRef}>
-            <button
-              type="button"
-              onClick={() => setShowPlusMenu(!showPlusMenu)}
-              className={`w-8 h-8 rounded-xl border transition-all flex items-center justify-center cursor-pointer shadow-2xs ${
-                showPlusMenu
-                  ? "bg-[#1C1B19] text-white dark:bg-white dark:text-[#1C1B19] border-transparent"
-                  : "border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-white/[0.04] hover:bg-white dark:hover:bg-white/[0.08] text-neutral-700 dark:text-neutral-300"
-              }`}
-              title="Attach files, skills, and tools"
-            >
-              <Plus className={`w-4 h-4 transition-transform duration-200 ${showPlusMenu ? "rotate-45" : ""}`} />
-            </button>
-
-            {showPlusMenu && (
-              <div
-                className="absolute bottom-full left-0 mb-2.5 w-72 md:w-84 bg-[#FBF9F4] dark:bg-[#1E1D1B] border border-[#DFDAD0] dark:border-[#383532] rounded-2xl shadow-xl dark:shadow-2xl p-1.5 z-50 animate-in fade-in text-xs"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPlusMenu(false);
-                    fileInputRef.current?.click();
-                  }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <Paperclip className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
-                  <div className="flex items-baseline gap-2 flex-wrap min-w-0">
-                    <span className="font-medium text-[#1C1B19] dark:text-white text-[13px]">Add photos & files</span>
-                    <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Upload from computer</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPlusMenu(false);
-                    if (userHistory.length > 0) {
-                      toast.info(`Viewing recent library (${userHistory.length} saved sessions)`);
-                    } else {
-                      toast.info("No saved library items yet. Your generated problems and files will appear here.");
-                    }
-                  }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <FolderOpen className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
-                  <div className="flex items-baseline gap-2 flex-wrap min-w-0">
-                    <span className="font-medium text-[#1C1B19] dark:text-white text-[13px]">Add from library</span>
-                    <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Browse and search your files</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPlusMenu(false);
-                    const next = !isImageMode;
-                    setIsImageMode(next);
-                    if (next) {
-                      toast.success("Image Generation Mode enabled: Describe any visual, diagram, or artwork.");
-                    } else {
-                      toast.info("Image Generation Mode disabled");
-                    }
-                    textareaRef.current?.focus();
-                  }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <ImageIcon className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
-                  <div className="flex items-baseline gap-2 flex-wrap min-w-0">
-                    <span className="font-medium text-[#1C1B19] dark:text-white text-[13px] flex items-center gap-1.5">
-                      <span>Create image</span>
-                      {isImageMode && <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-amber-400" />}
-                    </span>
-                    <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">FLUX.1 / DALL-E</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPlusMenu(false);
-                    setPrompt("/video ");
-                    textareaRef.current?.focus();
-                    toast.info("Video Generation: Type what video or motion you want to render.");
-                  }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <Film className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
-                  <div className="flex items-baseline gap-2 flex-wrap min-w-0">
-                    <span className="font-medium text-[#1C1B19] dark:text-white text-[13px]">
-                      <span>Generate video</span>
-                    </span>
-                    <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Motion AI / Wan 2.1</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPlusMenu(false);
-                    setPrompt("/flowchart ");
-                    textareaRef.current?.focus();
-                    toast.info("Flowchart Studio: Describe the system architecture, logic loop, or algorithm flow.");
-                  }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <Network className="w-4 h-4 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white shrink-0" />
-                  <div className="flex items-baseline gap-2 flex-wrap min-w-0">
-                    <span className="font-medium text-[#1C1B19] dark:text-white text-[13px]">
-                      <span>Build flowchart</span>
-                    </span>
-                    <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Mermaid Architecture</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPlusMenu(false);
-                    const next = !isOnlineEnabled;
-                    setIsOnlineEnabled(next);
-                    if (next) {
-                      toast.success("Web search enabled: Real-time info");
-                    } else {
-                      toast.info("Web search disabled");
-                    }
-                  }}
-                  className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-3 transition-colors cursor-pointer group"
-                >
-                  <Globe className="w-4 h-4 shrink-0 text-[#524E48] dark:text-neutral-300 group-hover:text-black dark:group-hover:text-white transition-colors" />
-                  <div className="flex items-baseline gap-2 flex-wrap min-w-0">
-                    <span className="font-medium text-[#1C1B19] dark:text-white text-[13px] flex items-center gap-1.5">
-                      <span>Web search</span>
-                      {isOnlineEnabled && <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />}
-                    </span>
-                    <span className="text-[11px] text-[#7A756C] dark:text-[#8C8880]">Find real-time news and info</span>
-                  </div>
-                </button>
-              </div>
-            )}
-          </div>
+          {!isCompact && renderPlusMenuButton()}
 
           {/* Mode Pill */}
           <div className="relative shrink-0" ref={topicDropdownRef}>
@@ -2590,7 +2788,7 @@ export default function AiWorkspace() {
             </button>
 
             {showTopicDropdown && (
-              <div className="absolute bottom-full left-0 mb-2.5 w-52 max-h-56 overflow-y-auto bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-xl shadow-xl py-1 z-50 text-xs">
+              <div className="absolute bottom-full left-0 mb-2.5 w-52 max-h-56 overflow-y-auto thin-scrollbar bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-xl shadow-xl py-1 z-50 text-xs">
                 <button
                   onClick={() => {
                     setSelectedTopic("");
@@ -2637,7 +2835,7 @@ export default function AiWorkspace() {
             </button>
 
             {showChatModelDropdown && (
-              <div className="absolute bottom-full left-0 mb-2.5 w-72 max-h-60 overflow-y-auto bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-xl shadow-2xl py-1 z-50 text-xs font-mono">
+              <div className="absolute bottom-full left-0 mb-2.5 w-72 max-h-60 overflow-y-auto thin-scrollbar bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-xl shadow-2xl py-1 z-50 text-xs font-mono">
                 {availableModelsList.length === 0 ? (
                   <div className="p-4 text-center space-y-2.5 font-sans">
                     <AlertCircle className="w-5 h-5 mx-auto text-amber-500 opacity-80" />
@@ -2748,127 +2946,21 @@ export default function AiWorkspace() {
             </button>
 
             {showVisualEngineDropdown && (
-              <div className="absolute bottom-full left-0 mb-2.5 w-76 max-h-72 overflow-y-auto bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-xl shadow-2xl py-1 z-50 text-xs font-mono">
-                <div className="p-2 border-b border-black/[0.04] dark:border-white/[0.04]">
-                  <input
-                    type="search"
-                    name="in-chat-visual-engine-search"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    data-form-type="other"
-                    data-1p-ignore="true"
-                    data-lpignore="true"
-                    data-bwignore="true"
-                    value={visualEngineSearch}
-                    onChange={(e) => setVisualEngineSearch(e.target.value)}
-                    placeholder="Search media engines..."
-                    className="w-full px-2.5 py-1 text-xs rounded-md bg-black/[0.03] dark:bg-white/[0.04] border border-neutral-200 dark:border-neutral-700 outline-hidden font-sans"
-                    autoFocus
-                  />
-                </div>
-
-                <div className="py-1">
-                  {filteredVisualEngines.map((eng) => {
-                    const isHosted =
-                      Boolean(serverHostedKeys[eng.requiredKey]) &&
-                      !(apiKeys[eng.requiredKey] && apiKeys[eng.requiredKey].trim().length > 5);
-                    return (
-                      <button
-                        key={eng.id}
-                        onClick={() => {
-                          setActiveVisualEngine(eng.id);
-                          try {
-                            localStorage.setItem("easycode_visual_engine", eng.id);
-                          } catch (e) {}
-                          setShowVisualEngineDropdown(false);
-                          toast.success(`Selected ${cleanModelName(eng.name)} for image/video generation`);
-                        }}
-                        className={`w-full text-left px-3 py-2 transition-colors flex items-center justify-between gap-2 ${
-                          activeVisualEngine === eng.id
-                            ? "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-950 dark:text-white font-semibold"
-                            : "text-[#524E48] dark:text-[#A8A49D] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <ProviderLogo provider={eng.provider} modelId={eng.id} className="w-3.5 h-3.5 shrink-0 text-current" />
-                          <div className="flex flex-col min-w-0">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="truncate">{cleanModelName(eng.name)}</span>
-                              {isHosted && (
-                                <span className="text-[9px] font-sans font-medium px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                                  Provided Free
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[10px] font-sans opacity-60 truncate">{eng.provider} • {eng.badge}</span>
-                          </div>
-                        </div>
-                        {activeVisualEngine === eng.id && <Check className="w-3.5 h-3.5 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="pt-1 mt-1 border-t border-black/[0.04] dark:border-white/[0.04] px-2 pb-1">
-                  <button
-                    onClick={() => {
-                      setShowVisualEngineDropdown(false);
-                      setActiveView("settings");
-                    }}
-                    className="w-full text-center py-1.5 text-[11px] font-sans font-medium text-neutral-600 dark:text-neutral-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.04] rounded-lg transition-colors"
-                  >
-                    Configure Media Keys in Settings →
-                  </button>
-                </div>
+              <div className="absolute bottom-full left-0 mb-2.5 w-76 max-h-72 overflow-y-auto thin-scrollbar bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-xl shadow-2xl py-1 z-50 text-xs font-mono">
+                {renderVisualEngineMenuContent(() => setShowVisualEngineDropdown(false), "in-chat-visual-engine-search")}
               </div>
             )}
           </div>
         </div>
 
         {/* Right Action Icons: Mic & Send Button */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsRecordingAudio((prev) => !prev)}
-            className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
-              isRecordingAudio
-                ? "bg-black/[0.08] text-neutral-900 dark:bg-white/[0.1] dark:text-white animate-pulse"
-                : "text-[#7A756C] dark:text-[#8C8880] hover:text-[#1C1B19] dark:hover:text-white"
-            }`}
-            title={isRecordingAudio ? "Stop voice input" : "Voice input (Groq Whisper Large v3)"}
-          >
-            <Mic className="w-4 h-4" />
-          </button>
-
-          {/* Send / Stop Button */}
-          {isLoading ? (
-            <button
-              onClick={handleCancelGeneration}
-              className="w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-xs bg-[#1C1B19] text-white hover:bg-black dark:bg-white dark:text-[#1C1B19] dark:hover:bg-neutral-100 shrink-0"
-              title="Stop generating"
-            >
-              <Square className="w-3.5 h-3.5 fill-current" />
-            </button>
-          ) : (
-            <button
-              onClick={() => handleSend()}
-              disabled={!prompt.trim() && uploadedDocs.length === 0}
-              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0 ${
-                prompt.trim() || uploadedDocs.length > 0
-                  ? "bg-[#1C1B19] text-white hover:bg-black dark:bg-white dark:text-[#1C1B19] dark:hover:bg-neutral-100 shadow-neutral-900/10"
-                  : "bg-black/[0.06] dark:bg-white/[0.06] text-[#9E9A91] dark:text-[#615E57] cursor-not-allowed"
-              }`}
-              title="Send message"
-            >
-              <ArrowUp className="w-4 h-4 stroke-[2.5]" />
-            </button>
-          )}
+        {renderPromptActionIcons(false)}
+          </div>
         </div>
       </div>
     </div>
   );
+  };
 
   if (!mounted) return null;
 
@@ -2896,40 +2988,51 @@ export default function AiWorkspace() {
       {/* TOP HEADER */}
       <header className="h-14 border-b border-[#E8E4DB] dark:border-[#2D2B28] px-4 flex items-center justify-between relative z-40 bg-[#FBF9F4]/80 dark:bg-[#1C1B19]/80 backdrop-blur-md">
         
-        {/* Left: Branding + Global Model Pill */}
-        <div className="flex items-center gap-3">
+        {/* Left: Mobile Sidebar Toggle + Branding + Global Model Pill */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen((prev) => !prev)}
+            aria-label="Toggle workspace sidebar"
+            className="md:hidden p-1.5 rounded-lg border border-[#DCD7CC] dark:border-[#3A3733] text-[#4A4640] dark:text-[#C5C2BA] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] cursor-pointer shrink-0"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+
           <Link
             href="/"
             onClick={() => setActiveView("chat")}
-            className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+            className="flex items-center gap-0.5 hover:opacity-80 transition-opacity shrink-0"
           >
-            <div className="w-5 h-5 rounded-md bg-[#1C1B19] dark:bg-[#EDEDEB] flex items-center justify-center text-[11px] font-mono font-bold text-white dark:text-[#1C1B19]">
-              E
-            </div>
-            <span className="font-serif text-lg tracking-tight font-medium text-[#1A1918] dark:text-[#F3F2F0]">
-              EasyCode
+            <img src="/qode-logo.png" alt="Qode" className="w-6 h-6 object-contain" />
+            <span className="font-serif text-lg tracking-tight font-medium text-[#1A1918] dark:text-[#F3F2F0] hidden sm:inline">
+              ode
             </span>
           </Link>
 
           <span className="text-[#C8C4BC] dark:text-[#4A4742] text-sm font-light">/</span>
 
           {/* Top Model Switcher Pill */}
-          <div className="relative">
+          <div className="relative min-w-0" ref={topModelDropdownRef}>
             <button
-              onClick={() => setShowModelDropdown(!showModelDropdown)}
-              className={`flex items-center gap-1.5 text-xs py-1 px-2.5 rounded-md transition-colors border ${
+              type="button"
+              onClick={() => {
+                setShowHeaderVisualDropdown(false);
+                setShowModelDropdown(!showModelDropdown);
+              }}
+              className={`flex items-center gap-1.5 text-xs py-1 px-2 sm:px-2.5 rounded-md transition-colors border max-w-[140px] sm:max-w-none cursor-pointer ${
                 availableModelsList.length > 0
                   ? "text-[#524E48] dark:text-[#A8A49D] hover:text-[#1A1918] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border-black/[0.04] dark:border-white/[0.04]"
                   : "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20 font-medium"
               }`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${availableModelsList.length > 0 ? "bg-emerald-500" : "bg-amber-500"}`} />
-              <span className="font-mono">{activeModel || "No API Key Added"}</span>
-              <span className="text-[10px] opacity-60">⬍</span>
+              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${availableModelsList.length > 0 ? "bg-emerald-500" : "bg-amber-500"}`} />
+              <span className="font-mono truncate">{activeModel || "No API Key Added"}</span>
+              <ChevronsUpDown className="w-3 h-3 opacity-60 shrink-0" />
             </button>
 
             {showModelDropdown && (
-              <div className="absolute top-full left-0 mt-1.5 w-72 max-h-96 overflow-y-auto bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-xl shadow-2xl py-1 z-50 text-xs font-mono">
+              <div className="absolute top-full left-0 mt-1.5 w-72 max-h-96 overflow-y-auto thin-scrollbar bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-xl shadow-2xl py-1 z-50 text-xs font-mono">
                 
                 {availableModelsList.length === 0 ? (
                   <div className="p-4 text-center space-y-2.5 font-sans">
@@ -3025,6 +3128,29 @@ export default function AiWorkspace() {
               </div>
             )}
           </div>
+
+          {/* Top Header Media Engine Pill (next to Model Selection) */}
+          <div className="relative min-w-0" ref={headerVisualDropdownRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowModelDropdown(false);
+                setShowHeaderVisualDropdown(!showHeaderVisualDropdown);
+              }}
+              className="flex items-center gap-1.5 text-xs py-1 px-2 sm:px-2.5 rounded-md transition-colors border text-[#524E48] dark:text-[#A8A49D] hover:text-[#1A1918] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.04] border-black/[0.04] dark:border-white/[0.04] max-w-[115px] sm:max-w-none cursor-pointer"
+              title="Select Image & Video Generation Engine"
+            >
+              <ProviderLogo provider={activeVisualEngineObj.provider} modelId={activeVisualEngineObj.id} className="w-3.5 h-3.5 text-current shrink-0" />
+              <span className="font-mono truncate">{cleanModelName(activeVisualEngineObj.name)}</span>
+              <ChevronsUpDown className="w-3 h-3 opacity-60 shrink-0" />
+            </button>
+
+            {showHeaderVisualDropdown && (
+              <div className="absolute top-full left-0 mt-1.5 w-76 max-h-96 overflow-y-auto thin-scrollbar bg-white dark:bg-[#252321] border border-[#E8E4DB] dark:border-[#383531] rounded-xl shadow-2xl py-1 z-50 text-xs font-mono">
+                {renderVisualEngineMenuContent(() => setShowHeaderVisualDropdown(false), "top-header-visual-engine-search")}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right: Share + Theme + Interactive Profile Avatar */}
@@ -3042,11 +3168,13 @@ export default function AiWorkspace() {
 
           {/* Theme Toggle */}
           <button
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="w-8 h-8 rounded-lg flex items-center justify-center border border-[#DCD7CC] dark:border-[#3A3733] bg-white/60 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.06] text-[#4A4640] dark:text-[#C5C2BA] transition-colors"
+            type="button"
+            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+            className="w-8 h-8 rounded-lg flex items-center justify-center border border-[#DCD7CC] dark:border-[#3A3733] bg-white/60 dark:bg-white/[0.03] hover:bg-white dark:hover:bg-white/[0.06] text-[#4A4640] dark:text-[#C5C2BA] transition-colors cursor-pointer"
             title="Toggle theme"
+            aria-label="Toggle theme"
           >
-            {theme === "dark" ? <Sun className="w-4 h-4 text-neutral-300" /> : <Moon className="w-4 h-4 text-[#5A5650]" />}
+            {resolvedTheme === "dark" ? <Sun className="w-4 h-4 text-neutral-300" /> : <Moon className="w-4 h-4 text-[#5A5650]" />}
           </button>
 
           {/* Interactive Profile Avatar Button & Menu */}
@@ -3140,11 +3268,21 @@ export default function AiWorkspace() {
 
       {/* BODY LAYOUT */}
       <div className="relative z-10 flex-1 flex overflow-hidden">
+        {mobileSidebarOpen && (
+          <div
+            onClick={() => setMobileSidebarOpen(false)}
+            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs md:hidden"
+          />
+        )}
         
-        {/* LEFT SIDEBAR (Resizable with strict min width: 256px) */}
+        {/* LEFT SIDEBAR (Resizable on desktop, slide-over drawer on mobile) */}
         <aside
           style={{ width: `${sidebarWidth}px` }}
-          className="relative border-r border-[#E8E4DB] dark:border-[#2D2B28] bg-[#FBF9F4]/40 dark:bg-[#1C1B19]/40 backdrop-blur-xs flex flex-col justify-between p-3.5 shrink-0 hidden md:flex select-none h-full overflow-hidden"
+          className={`border-r border-[#E8E4DB] dark:border-[#2D2B28] bg-[#FBF9F4] dark:bg-[#1C1B19] md:bg-[#FBF9F4]/40 md:dark:bg-[#1C1B19]/40 backdrop-blur-md flex-col justify-between p-3 shrink-0 select-none h-full overflow-hidden ${
+            mobileSidebarOpen
+              ? "fixed inset-y-0 left-0 z-50 flex shadow-2xl"
+              : "hidden md:flex relative"
+          }`}
         >
           
           <div className="flex-1 flex flex-col min-h-0 space-y-3">
@@ -3218,7 +3356,7 @@ export default function AiWorkspace() {
 
             {/* History Section: Expands dynamically to fill 100% of remaining vertical height */}
             <div className="flex-1 flex flex-col min-h-0 space-y-1.5 pt-2 border-t border-[#E8E4DB] dark:border-[#2D2B28]">
-              <div className="flex items-center justify-between text-[11px] text-[#8C877D] dark:text-[#6E6A63] font-semibold tracking-wider uppercase px-1 shrink-0">
+              <div className="flex items-center justify-between text-[11px] text-[#8C877D] dark:text-[#6E6A63] font-semibold tracking-wider uppercase px-2 shrink-0">
                 <span>Recent History</span>
                 {userHistory.length > 0 && (
                   <button
@@ -3237,7 +3375,7 @@ export default function AiWorkspace() {
                   <p className="text-[10px] opacity-70">Type below to generate your first problem.</p>
                 </div>
               ) : (
-                <div className="flex-1 overflow-y-auto space-y-1 -mr-2 pr-1.5 pl-0.5 min-h-0">
+                <div className="flex-1 overflow-y-auto thin-scrollbar space-y-1 pr-1 min-h-0">
                   {filteredHistory.map((item) => {
                     const isActive = currentSessionId === item.id;
                     const tagLabel = item.level
@@ -3258,20 +3396,21 @@ export default function AiWorkspace() {
                         title={item.title}
                       >
                         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                          <div className="flex items-center justify-between text-[10px] text-neutral-400">
-                            <span className="font-semibold">{tagLabel}</span>
-                            <span>{formatRealTimestamp(item.timestamp || item.time)}</span>
+                          <div className="flex items-center justify-between gap-2 text-[10px] text-neutral-400">
+                            <span className="font-semibold truncate">{tagLabel}</span>
+                            <span className="shrink-0">{formatRealTimestamp(item.timestamp || item.time)}</span>
                           </div>
                           <span className="truncate font-medium group-hover:text-black dark:group-hover:text-white">
                             {item.title}
                           </span>
                         </div>
 
-                        {/* Delete Conversation Button (Theme-wise) */}
+                        {/* Delete Conversation Button (revealed on hover so timestamps align cleanly at the right edge) */}
                         <button
                           type="button"
                           onClick={(e) => handleDeleteConversation(item.id, e)}
-                          className="opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-black/[0.08] dark:hover:bg-white/[0.1] text-neutral-400 hover:text-[#1C1B19] dark:hover:text-[#EDEDEB] transition-all shrink-0 cursor-pointer"
+                          aria-label={`Delete ${item.title}`}
+                          className="hidden group-hover:inline-flex p-1 rounded-md hover:bg-black/[0.08] dark:hover:bg-white/[0.1] text-neutral-400 hover:text-[#1C1B19] dark:hover:text-[#EDEDEB] transition-all shrink-0 cursor-pointer"
                           title="Delete conversation"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -3287,10 +3426,9 @@ export default function AiWorkspace() {
           {/* Bottom Engine Indicator */}
           <div className="pt-2.5 mt-2 border-t border-[#E8E4DB] dark:border-[#2D2B28] flex items-center justify-between text-xs text-neutral-500 shrink-0">
             <span className="flex items-center gap-1.5 text-[11px]">
-              <Sparkles className="w-3.5 h-3.5 text-neutral-400" />
+              <Terminal className="w-3.5 h-3.5 text-neutral-400" />
               <span>AI Problem Setter</span>
             </span>
-            <span className="text-[10px] font-mono opacity-60">v2.0</span>
           </div>
 
           {/* Interactive Drag Handle Gutter on Right Edge */}
@@ -3307,7 +3445,7 @@ export default function AiWorkspace() {
               className={`w-0.5 h-10 rounded-full transition-all duration-150 ${
                 isResizingSidebar
                   ? "bg-amber-500 scale-y-125"
-                  : "bg-transparent group-hover:bg-amber-500/60 dark:group-hover:bg-amber-400/60"
+                  : "bg-black/15 dark:bg-white/15 group-hover:bg-amber-500/70 dark:group-hover:bg-amber-400/70"
               }`}
             />
           </div>
@@ -3318,7 +3456,7 @@ export default function AiWorkspace() {
           
           {/* RENDER SETTINGS VIEW WHEN ACTIVE */}
           {activeView === "settings" ? (
-            <div className="flex-1 overflow-y-auto px-4 py-8 md:py-12 flex justify-center w-full">
+            <div className="flex-1 overflow-y-auto thin-scrollbar px-4 py-8 md:py-12 flex justify-center w-full">
               <SettingsView
                 currentModel={activeModel}
                 onModelSelect={(id) => {
@@ -3336,7 +3474,9 @@ export default function AiWorkspace() {
               <div
                 ref={scrollContainerRef}
                 onScroll={handleContainerScroll}
-                className="flex-1 overflow-y-auto flex flex-col items-center px-4 pt-6 pb-40 w-full"
+                className={`flex-1 overflow-y-auto thin-scrollbar flex flex-col items-center px-4 pt-6 w-full transition-[padding] duration-300 ${
+                  messages.length > 0 && isPromptCompact ? "pb-20" : "pb-40"
+                }`}
               >
                 
                 {/* EMPTY STATE: Compact max-w-2xl container (user's preferred classic sizes) */}
@@ -3356,7 +3496,7 @@ export default function AiWorkspace() {
                     <div className="w-full flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1 select-none">
                       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                         <span className="text-[11px] font-semibold text-neutral-400 dark:text-neutral-500 uppercase tracking-wider flex items-center gap-1 shrink-0 pr-1">
-                          <Sparkles className="w-3 h-3 text-amber-500" />
+                          <Terminal className="w-3 h-3 text-amber-500" />
                           <span>Skills:</span>
                         </span>
                         {skills.filter((s) => s.enabled).map((skill) => {
@@ -3632,8 +3772,8 @@ export default function AiWorkspace() {
                                   }}
                                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1C1B19] text-white dark:bg-white dark:text-[#1C1B19] hover:opacity-90 transition-opacity font-medium text-[11px] cursor-pointer shadow-2xs"
                                 >
-                                  <Zap className="w-3 h-3 fill-amber-400 text-amber-400" />
-                                  <span>Solve in Problem Editor ↗</span>
+                                  <Code2 className="w-3 h-3" />
+                                  <span>Solve in Problem Editor</span>
                                 </button>
                               ) : <div />}
 
@@ -3707,7 +3847,13 @@ export default function AiWorkspace() {
 
               {/* DOCKED FLOATING PROMPT BOX AT BOTTOM (ChatGPT style) - Stays fixed floating above responses */}
               {messages.length > 0 && (
-                <div className="absolute bottom-0 inset-x-0 flex flex-col items-center px-4 pb-4 pt-6 bg-gradient-to-t from-[#FBF9F4] via-[#FBF9F4]/90 to-transparent dark:from-[#1C1B19] dark:via-[#1C1B19]/90 dark:to-transparent z-30 pointer-events-none">
+                <div
+                  className={`absolute bottom-0 inset-x-0 flex flex-col items-center px-4 z-30 pointer-events-none transition-all duration-300 ease-in-out ${
+                    isPromptCompact
+                      ? "pb-2.5 pt-2 bg-gradient-to-t from-[#FBF9F4]/85 via-[#FBF9F4]/35 to-transparent dark:from-[#1C1B19]/85 dark:via-[#1C1B19]/35 dark:to-transparent"
+                      : "pb-4 pt-8 bg-gradient-to-t from-[#FBF9F4] via-[#FBF9F4]/90 to-transparent dark:from-[#1C1B19] dark:via-[#1C1B19]/90 dark:to-transparent"
+                  }`}
+                >
                   <div className="w-full max-w-2xl pointer-events-auto">
                     {renderPromptBox()}
                   </div>
@@ -3757,7 +3903,7 @@ export default function AiWorkspace() {
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-white/15 transition-colors cursor-pointer text-white"
             title="Quote and ask AI about this selection"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            <Bot className="w-3.5 h-3.5 text-amber-400" />
             <span>Ask AI</span>
           </button>
           <span className="text-white/20">|</span>

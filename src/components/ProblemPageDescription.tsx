@@ -91,30 +91,25 @@ function cleanMathFormula(math: string): string {
   return `\`${formatSuperscriptPowers(cleaned)}\``;
 }
 
-// LeetCode exact code tag styles
+// Code tag styles
 const codeStyle: React.CSSProperties = {
-  fontFamily: 'Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+  fontFamily: 'var(--font-geist-mono), ui-monospace, monospace',
   fontSize: '12.5px',
   lineHeight: '16px',
   letterSpacing: '0.025em',
-  color: 'rgba(38, 38, 38, 0.75)',
-  backgroundColor: 'rgba(0, 10, 32, 0.03)',
   borderRadius: '5px',
   padding: '2px 4px',
-  border: '0.8px solid rgba(0, 0, 0, 0.05)',
   display: 'inline',
   fontFeatureSettings: '"tnum"',
 };
 
-// LeetCode example pre container styles
+// Example pre container styles
 const preStyle: React.CSSProperties = {
-  fontFamily: 'Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+  fontFamily: 'var(--font-geist-mono), ui-monospace, monospace',
   fontSize: '14px',
   lineHeight: '22px',
   letterSpacing: '0.015em',
-  color: 'rgb(38, 38, 38)',
   backgroundColor: 'transparent',
-  borderLeft: '1.6px solid rgba(0, 0, 0, 0.08)',
   padding: '0 0 0 16px',
   margin: '4px 0 20px 0',
   borderRadius: '0',
@@ -122,22 +117,19 @@ const preStyle: React.CSSProperties = {
   fontFeatureSettings: '"tnum"',
 };
 
-// LeetCode paragraph style
+// Paragraph style
 const pStyle: React.CSSProperties = {
-  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
   fontSize: '14px',
   fontWeight: 400,
   lineHeight: '21px',
-  color: 'rgb(38, 38, 38)',
   margin: '0 0 16px 0',
   padding: 0,
 };
 
-// LeetCode dark label style inside pre
+// Label style inside pre
 const strongInPreStyle: React.CSSProperties = {
-  fontFamily: 'Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+  fontFamily: 'var(--font-geist-mono), ui-monospace, monospace',
   fontWeight: 700,
-  color: 'rgb(38, 38, 38)',
   letterSpacing: '0.015em',
 };
 
@@ -437,27 +429,12 @@ export default function ProblemPageDescription({
 
   return (
     <div
-      className="w-full flex flex-col select-text"
-      style={{
-        padding: '16px 20px',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
-        fontSize: '14px',
-        lineHeight: '21px',
-        color: 'rgb(38, 38, 38)',
-      }}
+      className="w-full flex flex-col select-text font-sans text-sm text-foreground px-5 py-4"
     >
       {/* Title */}
       <div className="w-full flex items-center justify-between gap-4 mb-2.5">
         <h1
-          style={{
-            fontSize: '24px',
-            fontWeight: 600,
-            lineHeight: '32px',
-            margin: 0,
-            padding: 0,
-            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
-          }}
-          className="text-[#1a1a1a] dark:text-[#f0f0f0]"
+          className="text-2xl font-semibold leading-8 m-0 p-0 text-foreground"
         >
           {problemInfo?.title || "Algorithmic Problem"}
         </h1>
@@ -500,41 +477,23 @@ export default function ProblemPageDescription({
 
         {/* Separated Topics Chips */}
         {topicsList.map((t) => (
-          <button
+          <span
             key={t}
-            className="flex items-center gap-1 cursor-pointer dark:bg-white/[0.08] dark:text-[#a0a0a0]"
-            style={{
-              fontSize: '12px',
-              color: 'rgba(0, 0, 0, 0.55)',
-              backgroundColor: 'rgba(0, 0, 0, 0.06)',
-              borderRadius: '9999px',
-              padding: '4px 8px',
-              height: '24px',
-              border: 'none',
-            }}
+            className="flex items-center gap-1 rounded-full px-2 py-1 h-6 text-xs bg-muted text-muted-foreground"
           >
-            <Tag style={{ width: '12px', height: '12px' }} />
+            <Tag className="w-3 h-3" />
             <span>{t}</span>
-          </button>
+          </span>
         ))}
 
         {/* Companies Chip */}
         {problemInfo?.companies && Array.isArray(problemInfo.companies) && problemInfo.companies.length > 0 && (
-          <button
-            className="flex items-center gap-1 cursor-pointer dark:bg-white/[0.08] dark:text-[#a0a0a0]"
-            style={{
-              fontSize: '12px',
-              color: 'rgba(0, 0, 0, 0.55)',
-              backgroundColor: 'rgba(0, 0, 0, 0.06)',
-              borderRadius: '9999px',
-              padding: '4px 8px',
-              height: '24px',
-              border: 'none',
-            }}
+          <span
+            className="flex items-center gap-1 rounded-full px-2 py-1 h-6 text-xs bg-muted text-muted-foreground"
           >
-            <Building2 style={{ width: '12px', height: '12px' }} />
+            <Building2 className="w-3 h-3" />
             <span>Companies</span>
-          </button>
+          </span>
         )}
       </div>
 

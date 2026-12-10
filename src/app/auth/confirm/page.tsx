@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
-import { CheckCircle2, XCircle, Loader2, ArrowRight, RefreshCw, Sparkles, ShieldCheck } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 function ConfirmEmailContent() {
@@ -151,22 +151,14 @@ function ConfirmEmailContent() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#FBF9F4] dark:bg-[#1C1B19] text-[#1C1B19] dark:text-[#E8E6E3] flex flex-col items-center justify-center p-4 selection:bg-neutral-500/20 font-sans">
-      
-      {/* Subtle grid texture */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05] bg-[linear-gradient(to_right,#000_1px,transparent_1px),linear-gradient(to_bottom,#000_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] bg-[size:5rem_5rem]" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-md bg-[#ECE8DF]/70 dark:bg-[#282624]/70 backdrop-blur-xl border border-[#DFDAD0] dark:border-[#383532] rounded-3xl p-8 shadow-xl shadow-black/[0.03] dark:shadow-black/25 flex flex-col items-center text-center space-y-6">
+    <div className="min-h-screen w-full bg-background text-foreground flex flex-col items-center justify-center p-4 selection:bg-neutral-500/20 font-sans">
+      <div className="relative z-10 w-full max-w-md bg-card border border-border rounded-2xl p-8 shadow-sm flex flex-col items-center text-center space-y-6">
         
         {/* Brand Mark */}
-        <div className="flex items-center gap-2.5">
-          <div className="w-6 h-6 rounded-full bg-neutral-900/10 dark:bg-white/10 flex items-center justify-center">
-            <div className="w-3 h-3 rounded-full bg-neutral-800 dark:bg-neutral-200 shadow-xs" />
-          </div>
-          <span className="font-serif text-xl tracking-tight font-medium text-[#1A1918] dark:text-[#F3F2F0]">
-            EasyCode
+        <div className="flex items-center gap-0.5">
+          <img src="/qode-logo.png" alt="Qode" className="w-7 h-7 object-contain" />
+          <span className="text-xl tracking-tight font-bold text-foreground">
+            ode
           </span>
         </div>
 
@@ -174,31 +166,18 @@ function ConfirmEmailContent() {
         {(status === "loading" || status === "authenticating") && (
           <div className="space-y-6 py-4 flex flex-col items-center w-full">
             <div className="relative flex items-center justify-center">
-              <div className="w-16 h-16 rounded-full border-2 border-black/[0.08] dark:border-white/[0.08] flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-neutral-800 dark:text-neutral-200 opacity-80" />
+              <div className="w-16 h-16 rounded-full border-2 border-border flex items-center justify-center">
+                <Loader2 className="w-8 h-8 animate-spin text-foreground opacity-80" />
               </div>
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-xl font-serif font-medium text-[#1C1B19] dark:text-[#EDEDEB]">
+              <h2 className="text-xl font-semibold text-foreground">
                 {status === "authenticating" ? "Setting Up Session" : "Confirming Email"}
               </h2>
-              <p className="text-xs text-[#7A756C] dark:text-[#8C8880] leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {statusMessage}
               </p>
-            </div>
-
-            {/* Stepper Indicator */}
-            <div className="flex items-center gap-2 text-[11px] font-mono text-neutral-400 pt-2">
-              <span className={status === "loading" ? "text-neutral-900 dark:text-white font-semibold" : "opacity-60"}>
-                1. Verify Token
-              </span>
-              <span>→</span>
-              <span className={status === "authenticating" ? "text-neutral-900 dark:text-white font-semibold" : "opacity-60"}>
-                2. Auto-Sign In
-              </span>
-              <span>→</span>
-              <span className="opacity-40">3. Workspace</span>
             </div>
           </div>
         )}
@@ -206,25 +185,24 @@ function ConfirmEmailContent() {
         {/* SUCCESS STATE */}
         {status === "success" && (
           <div className="space-y-5 py-4 flex flex-col items-center w-full">
-            <div className="w-14 h-14 rounded-full bg-neutral-900/5 dark:bg-white/5 border border-neutral-300 dark:border-neutral-700 flex items-center justify-center">
-              <CheckCircle2 className="w-7 h-7 text-neutral-800 dark:text-neutral-100" />
+            <div className="w-14 h-14 rounded-full bg-muted border border-border flex items-center justify-center">
+              <CheckCircle2 className="w-7 h-7 text-foreground" />
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="text-xl font-serif font-medium text-[#1C1B19] dark:text-[#EDEDEB]">
+              <h2 className="text-xl font-semibold text-foreground">
                 Email Confirmed
               </h2>
-              <p className="text-xs text-[#7A756C] dark:text-[#8C8880] leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 Your account is fully verified. Redirecting you to your coding workspace...
               </p>
             </div>
 
             <Link
-              href="/"
-              className="w-full py-2.5 rounded-xl bg-[#3A3733] text-white dark:bg-white dark:text-[#1C1B19] text-xs font-semibold hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-xs"
+              href="/problems"
+              className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-xs"
             >
-              <span>Enter EasyCode Now</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>Enter Qode</span>
             </Link>
           </div>
         )}
@@ -232,24 +210,25 @@ function ConfirmEmailContent() {
         {/* ERROR STATE */}
         {status === "error" && (
           <div className="space-y-5 py-2 flex flex-col items-center w-full">
-            <div className="w-14 h-14 rounded-full bg-neutral-900/5 dark:bg-white/5 border border-neutral-300 dark:border-neutral-700 flex items-center justify-center">
-              <XCircle className="w-7 h-7 text-neutral-600 dark:text-neutral-400" />
+            <div className="w-14 h-14 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center">
+              <XCircle className="w-7 h-7 text-destructive" />
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="text-xl font-serif font-medium text-[#1C1B19] dark:text-[#EDEDEB]">
+              <h2 className="text-xl font-semibold text-foreground">
                 Verification Failed
               </h2>
-              <p className="text-xs text-[#7A756C] dark:text-[#8C8880] leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {errorMessage || "The confirmation link may have expired or is invalid."}
               </p>
             </div>
 
             <div className="w-full space-y-2.5 pt-2">
               <button
+                type="button"
                 onClick={handleResend}
                 disabled={isResending}
-                className="w-full py-2.5 rounded-xl bg-[#3A3733] text-white dark:bg-white dark:text-[#1C1B19] text-xs font-semibold hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isResending ? "animate-spin" : ""}`} />
                 <span>{isResending ? "Sending New Link..." : "Resend Confirmation Link"}</span>
@@ -257,7 +236,7 @@ function ConfirmEmailContent() {
 
               <Link
                 href="/sign-in"
-                className="w-full py-2.5 rounded-xl border border-[#DFDAD0] dark:border-[#383532] bg-white/50 dark:bg-[#282624]/50 text-xs font-semibold text-[#524E48] dark:text-[#A8A49D] hover:text-[#1C1B19] dark:hover:text-white transition-colors flex items-center justify-center"
+                className="w-full py-2.5 rounded-xl border border-border bg-secondary text-xs font-semibold text-secondary-foreground hover:bg-accent transition-colors flex items-center justify-center"
               >
                 Sign In with Password
               </Link>
@@ -274,8 +253,8 @@ export default function ConfirmEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full bg-[#FBF9F4] dark:bg-[#1C1B19] flex items-center justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />
+        <div className="min-h-screen w-full bg-background flex items-center justify-center">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
         </div>
       }
     >

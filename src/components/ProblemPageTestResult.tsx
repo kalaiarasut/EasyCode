@@ -178,52 +178,31 @@ export default function ProblemPageTestResult({
   };
 
   return (
-    <div className="w-full h-full flex flex-col bg-white dark:bg-[#1a1a1a] overflow-hidden select-none" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif', fontSize: '14px', color: 'rgb(38, 38, 38)' }}>
-      {/* Console Header Tabs - Exact LeetCode flexlayout tab bar: 36px, rgba(0,0,0,0.02) bg, 8px top radius */}
+    <div className="w-full h-full flex flex-col bg-card text-foreground overflow-hidden select-none font-sans text-sm">
+      {/* Console Header Tabs */}
       <div
-        className="w-full flex items-center justify-between px-1.5 shrink-0 group"
-        style={{
-          height: '36px',
-          backgroundColor: 'rgba(0,0,0,0.02)',
-          borderRadius: '8px 8px 0 0',
-        }}
+        className="w-full h-9 flex items-center justify-between px-1.5 shrink-0 group bg-muted/30 border-b border-border rounded-t-lg"
       >
         <div className="flex items-center">
           <button
+            type="button"
             onClick={() => setActiveTab('testcase')}
-            className="relative flex items-center gap-1.5 cursor-pointer transition-colors"
-            style={{
-              padding: '4px 8px',
-              borderRadius: '5px',
-              height: '28px',
-              fontWeight: activeTab === 'testcase' ? 500 : 400,
-              color: activeTab === 'testcase' ? 'rgb(26, 26, 26)' : 'rgba(0, 0, 0, 0.55)',
-              fontSize: '14px',
-              lineHeight: '21px',
-              backgroundColor: 'transparent',
-              border: 'none',
-            }}
+            className={`relative flex items-center gap-1.5 cursor-pointer transition-colors px-2 py-1 rounded-[5px] h-7 text-sm ${
+              activeTab === 'testcase' ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
-            <CheckSquare style={{ width: '14px', height: '14px', color: 'rgb(46, 164, 79)' }} />
+            <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
             <span>Testcase</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab('testresult')}
-            className="relative flex items-center gap-1.5 cursor-pointer transition-colors"
-            style={{
-              padding: '4px 8px',
-              borderRadius: '5px',
-              height: '28px',
-              fontWeight: activeTab === 'testresult' ? 500 : 400,
-              color: activeTab === 'testresult' ? 'rgb(26, 26, 26)' : 'rgba(0, 0, 0, 0.55)',
-              fontSize: '14px',
-              lineHeight: '21px',
-              backgroundColor: 'transparent',
-              border: 'none',
-            }}
+            className={`relative flex items-center gap-1.5 cursor-pointer transition-colors px-2 py-1 rounded-[5px] h-7 text-sm ${
+              activeTab === 'testresult' ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
-            <Terminal style={{ width: '14px', height: '14px', opacity: 0.5 }} />
+            <Terminal className="w-3.5 h-3.5 opacity-60" />
             <span>Test Result</span>
           </button>
         </div>
@@ -279,8 +258,9 @@ export default function ProblemPageTestResult({
                 <Button
                   size="sm"
                   variant="ghost"
+                  aria-label="Close submission results"
                   onClick={() => setSubmissionOutput(null)}
-                  className="h-8 w-8 p-0 text-neutral-400 hover:text-white"
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                 >
                   <X className="w-4 h-4" />
                 </Button>
@@ -317,11 +297,11 @@ export default function ProblemPageTestResult({
             {/* Code review */}
             <div className="mt-4">
               <div className="text-xs font-semibold text-neutral-400 mb-2">Submitted Code ({submissionOutput.language})</div>
-              <div className="rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800">
+              <div className="rounded-lg overflow-hidden border border-border" data-color-mode="dark">
                 <MDEditor.Markdown
                   source={`\`\`\`${submissionOutput.language.toLowerCase()}\n${submissionOutput.sourceCode}\n\`\`\``}
-                  className="markdown-body customTextWhite !bg-[#1e1e1e]"
-                  style={{ background: "#1e1e1e" }}
+                  className="markdown-body !bg-[#1e1e1e] !text-neutral-100"
+                  style={{ background: "#1e1e1e", color: "#f5f5f5" }}
                 />
               </div>
             </div>

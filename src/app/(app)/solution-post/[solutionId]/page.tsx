@@ -13,11 +13,13 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import React, { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner';
+import { useTheme } from 'next-themes';
 
 export default function page() {
     const [solution, setSolution] = useState<ISolution | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const { solutionId } = useParams()
+    const { resolvedTheme } = useTheme();
 
     const fetchSolution = useCallback(async () => {
         if (!solutionId) return;
@@ -44,9 +46,9 @@ export default function page() {
     }, [fetchSolution])
 
     return (
-        <div className='w-full h-[calc(100vh-5rem)] flex'>
-            <ScrollArea className='w-full h-full'>
-                {isLoading && <div className="px-12 pb-4 mt-4">
+        <div className='w-full min-h-[calc(100vh-5rem)] lg:h-[calc(100vh-5rem)] flex flex-col lg:flex-row' data-color-mode={resolvedTheme === 'dark' ? 'dark' : 'light'}>
+            <ScrollArea className='w-full lg:flex-1 h-full'>
+                {isLoading && <div className="px-4 sm:px-8 lg:px-12 pb-4 mt-4">
                     <Skeleton className="w-[70%] h-8 mb-4"></Skeleton>
                     <div className="flex gap-2 items-center">
                         <Skeleton className="w-10 h-10 rounded-full"></Skeleton>
@@ -56,37 +58,37 @@ export default function page() {
                     <Skeleton className="w-[90%] h-52 mt-4"></Skeleton>
                     <Skeleton className="w-[90%] h-52 mt-4"></Skeleton>
                 </div>}
-                {!isLoading && solution && <div className="px-12 pb-4 mt-4">
-                    <h1 className="text-2xl font-semibold mb-6 line-clamp-2">{solution?.title}</h1>
+                {!isLoading && solution && <div className="px-4 sm:px-8 lg:px-12 pb-4 mt-4">
+                    <h1 className="text-xl sm:text-2xl font-semibold mb-6 line-clamp-2">{solution?.title}</h1>
                     <Link href={`/dashboard/${solution.userId._id}`}>
                         <div className="flex gap-2">
-                            <div className="w-8 h-8 rounded-full bg-blue-200 overflow-hidden">
+                            <div className="w-8 h-8 rounded-full bg-muted overflow-hidden shrink-0">
                                 {solution &&
-                                    <img src={(solution?.userId as IUser)?.avatar} alt="" className="w-full h-full object-cover" />
+                                    <img src={(solution?.userId as IUser)?.avatar} alt={(solution?.userId as IUser)?.username || "Author avatar"} className="w-full h-full object-cover" />
                                 }
                             </div>
                             <div className="">
                                 <h2 className="">{(solution?.userId as IUser)?.username}</h2>
-                                <div className="flex gap-3 text-gray-500">
-                                    <div className="flex gap-2 text-sm">
-                                        <Eye className='resize-custom w-4' />
+                                <div className="flex flex-wrap gap-3 text-muted-foreground">
+                                    <div className="flex items-center gap-1.5 text-sm">
+                                        <Eye className='w-4 h-4' />
                                         22095
                                     </div>
-                                    <div className="flex gap-2 text-sm">
-                                        <Calendar className='resize-custom w-4' />
+                                    <div className="flex items-center gap-1.5 text-sm">
+                                        <Calendar className='w-4 h-4' />
                                         {solution && formatDate(solution.createdAt as Date)}
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </Link>
-                    <div className="flex items-center gap-2 my-4">
+                    <div className="flex flex-wrap items-center gap-2 my-4">
                         {solution && solution.tags.map((tag, index) =>
-                            <div key={index} className="px-3 rounded-full bg-[var(--sidebar-accent)]">{tag}</div>
+                            <div key={index} className="px-3 py-0.5 text-sm rounded-full bg-[var(--sidebar-accent)]">{tag}</div>
                         )}
                     </div>
 
-                    <MDEditor.Markdown source={solution?.explanation} className='markdown-body customTransparent customTextWhite min-h-full py-4 px-2 mt-8' />
+                    <MDEditor.Markdown source={solution?.explanation} className='markdown-body customTransparent text-foreground min-h-full py-4 px-2 mt-8' />
                 </div>}
             </ScrollArea>
             <DiscussPageSideBox />

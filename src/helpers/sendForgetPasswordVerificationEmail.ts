@@ -27,7 +27,7 @@ export const sendForgetPasswordVerificationEmail = async (
     <html lang="en">
     <head>
       <meta charset="UTF-8">
-      <title>Reset your EasyCode Password</title>
+      <title>Reset your Qode Password</title>
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f6f7f9; margin: 0; padding: 40px 10px; }
         .card { max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e5e7eb; padding: 36px 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
@@ -41,9 +41,9 @@ export const sendForgetPasswordVerificationEmail = async (
     </head>
     <body>
       <div class="card">
-        <div class="logo">⚡ EasyCode</div>
+        <div class="logo">Qode</div>
         <h1 class="title">Reset Your Password</h1>
-        <p class="desc">Hello <strong>${username}</strong>,<br>We received a request to reset your EasyCode account password. Enter the code below to set a new password:</p>
+        <p class="desc">Hello <strong>${username}</strong>,<br>We received a request to reset your Qode account password. Enter the code below to set a new password:</p>
         
         <div class="otp-box">
           <div class="otp">${verifyCode}</div>
@@ -61,7 +61,7 @@ export const sendForgetPasswordVerificationEmail = async (
     await transporter.sendMail({
       from: getFromEmail(),
       to: email,
-      subject: `Your EasyCode Password Reset Code: ${verifyCode}`,
+      subject: `Your Qode Password Reset Code: ${verifyCode}`,
       html: htmlContent,
     });
 

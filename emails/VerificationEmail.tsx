@@ -27,7 +27,7 @@ export default function VerificationEmail({
   return (
     <Html lang="en" dir="ltr">
       <Head>
-        <title>Confirm your EasyCode email</title>
+        <title>Confirm your Qode email</title>
         <Font
           fontFamily="Inter"
           fallbackFontFamily="Helvetica"
@@ -39,7 +39,7 @@ export default function VerificationEmail({
           fontStyle="normal"
         />
       </Head>
-      <Preview>Confirm your EasyCode account email ({otp})</Preview>
+      <Preview>Confirm your Qode account email ({otp})</Preview>
       
       <Section style={{ backgroundColor: '#FBF9F4', padding: '40px 0', fontFamily: 'Inter, sans-serif' }}>
         <Container
@@ -55,7 +55,7 @@ export default function VerificationEmail({
           {/* Logo / Header */}
           <Section style={{ marginBottom: '24px' }}>
             <Text style={{ fontSize: '20px', fontWeight: '700', color: '#1C1B19', margin: '0' }}>
-              EasyCode
+              Qode
             </Text>
           </Section>
 
@@ -65,7 +65,7 @@ export default function VerificationEmail({
           </Heading>
 
           <Text style={{ fontSize: '14px', color: '#524E48', lineHeight: '1.6', margin: '0 0 24px 0' }}>
-            Hello <strong>{username}</strong>, thanks for signing up for EasyCode. Click the button below to confirm your email and log directly into your workspace.
+            Hello <strong>{username}</strong>, thanks for signing up for Qode. Click the button below to confirm your email and log directly into your workspace.
           </Text>
 
           {/* 1-Click Verification Button */}
@@ -115,7 +115,7 @@ export default function VerificationEmail({
           <Hr style={{ borderColor: '#E8E4DB', margin: '28px 0 20px 0' }} />
 
           <Text style={{ fontSize: '12px', color: '#8C877D', lineHeight: '1.5', margin: '0' }}>
-            This verification link and code will expire in 15 minutes. If you did not create an account with EasyCode, please safely ignore this email.
+            This verification link and code will expire in 15 minutes. If you did not create an account with Qode, please safely ignore this email.
           </Text>
         </Container>
       </Section>

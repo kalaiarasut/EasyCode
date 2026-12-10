@@ -40,8 +40,9 @@ export default function ProblemPage() {
   const pathname = useParams();
   const searchParams = useSearchParams();
   const problemId = pathname?.problemId as string;
-  const { theme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const { data: session } = useSession();
+  const [mobilePane, setMobilePane] = useState<'description' | 'code' | 'ai'>('description');
 
   const fallbackProblem: any = {
     _id: "c0000000-0000-0000-0000-000000000001",
@@ -656,7 +657,7 @@ export default function ProblemPage() {
   }
 
   return (
-    <div className="w-full h-screen flex flex-col bg-[#f0f0f0] dark:bg-[#1a1a1a] overflow-hidden">
+    <div className="w-full h-screen flex flex-col bg-background overflow-hidden">
       {/* Top Navbar */}
       <ProblemHeader
         problemId={problemId}
@@ -690,10 +691,32 @@ export default function ProblemPage() {
         onSelectLayout={handleSelectLayout}
       />
 
+      {/* Mobile Pane Switcher (< md) */}
+      <div className="md:hidden flex items-center gap-1 px-2.5 pb-2 pt-1 shrink-0">
+        {([
+          { id: 'description', label: 'Problem' },
+          { id: 'code', label: 'Code & Console' },
+          { id: 'ai', label: 'Qode AI' },
+        ] as const).map((pane) => (
+          <button
+            key={pane.id}
+            type="button"
+            onClick={() => setMobilePane(pane.id)}
+            className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              mobilePane === pane.id
+                ? 'bg-primary text-primary-foreground shadow-xs'
+                : 'bg-card border border-border text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {pane.label}
+          </button>
+        ))}
+      </div>
+
       {/* Main Workspace with Collapsible Problem List Sidebar & Resizable Panels */}
       <div className="flex-1 w-full px-2.5 pb-2.5 pt-0 overflow-hidden flex gap-2.5">
         {isProblemSidebarOpen && (
-          <aside className="w-64 shrink-0 h-full rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] flex flex-col overflow-hidden shadow-sm">
+          <aside className="w-64 shrink-0 h-full rounded-lg border border-border bg-card flex flex-col overflow-hidden shadow-sm">
             <div className="flex items-center justify-between px-3 py-2.5 border-b border-neutral-200 dark:border-neutral-800">
               <div className="flex items-center gap-2 min-w-0">
                 <Layers className="w-4 h-4 text-emerald-500 shrink-0" />
@@ -850,6 +873,121 @@ export default function ProblemPage() {
         )}
 
         <div className="flex-1 min-w-0 h-full overflow-hidden">
+        {/* Mobile Single-Pane View (< md) */}
+        <div className="md:hidden w-full h-full flex flex-col gap-2 overflow-hidden">
+          {mobilePane === 'description' && (
+            <div className="flex-1 rounded-lg overflow-hidden border border-border bg-card flex flex-col shadow-sm">
+              <ProblemPageNavigation
+                currentTab={currentTab}
+                setCurrentTab={setCurrentTab}
+                isAskAiOpen={isAskAiOpen}
+                onCloseAskAi={handleCloseAskAi}
+                hasBuilderHud={Boolean(liveGeneratedProblem)}
+                showBuilderHud={showBuilderHud}
+                onToggleBuilderHud={() => setShowBuilderHud((prev) => !prev)}
+              />
+              <div className="flex-1 overflow-y-auto min-h-0 bg-card">
+                {(liveGeneratedProblem || isLiveGenerating) && currentTab === "description" ? (
+                  <GammaProblemCanvas
+                    problem={liveGeneratedProblem}
+                    isGenerating={isLiveGenerating}
+                    skipAnimation={activeGeneratedIndex > 0 || hasAnimatedFirst}
+                    showHud={showBuilderHud}
+                    onRequestSkip={() => setHasAnimatedFirst(true)}
+                    onComplete={() => setHasAnimatedFirst(true)}
+                    onSolveInEditor={handleApplyGeneratedProblem}
+                  />
+                ) : !problemInfo && !liveGeneratedProblem ? (
+                  <div className="p-4 space-y-4">
+                    <Skeleton className="h-7 w-48 rounded-md" />
+                    <Skeleton className="h-32 w-full rounded-md" />
+                  </div>
+                ) : null}
+                {!liveGeneratedProblem && problemInfo && currentTab === "description" && (
+                  <ProblemPageDescription problemInfo={problemInfo} session={session} />
+                )}
+                {problemInfo && currentTab === "solutions" && (
+                  <ProblemPageSoluction problemId={problemId} />
+                )}
+                {(isAskAiOpen || currentTab === "askAi") && currentTab === "askAi" && (
+                  <ProblemPageAiTab
+                    sourceCode={sourceCode}
+                    theme={resolvedTheme}
+                    problemInfo={problemInfo}
+                    onSwitchTab={setCurrentTab}
+                    onApplyCode={(code) => {
+                      setSourceCode(code);
+                      toast.success("Applied code to Monaco Editor!");
+                    }}
+                  />
+                )}
+                {problemInfo && currentTab === "submissions" && (
+                  <ProblemPageSubmission
+                    theme={resolvedTheme}
+                    problemInfo={problemInfo}
+                    setCurrentTab={setCurrentTab}
+                    setSubmissionOutput={setSubmissionOutput}
+                  />
+                )}
+              </div>
+              <ProblemSideFooter />
+            </div>
+          )}
+          {mobilePane === 'code' && (
+            <div className="flex-1 flex flex-col gap-2 min-h-0">
+              <div className="flex-1 min-h-[260px] rounded-lg overflow-hidden border border-border bg-card shadow-sm">
+                <ProblemPageCodeEditor
+                  theme={resolvedTheme}
+                  selectedLanguage={selectedLanguage}
+                  setSelectedLanguage={setSelectedLanguage}
+                  setSelectedLanguageCode={setSelectedLanguageCode}
+                  sourceCode={sourceCode}
+                  setSourceCode={setSourceCode}
+                  problemId={problemId}
+                  problemInfo={problemInfo}
+                  isNoteOpen={isNoteOpen}
+                  activeEditorTab={activeEditorTab}
+                  setActiveEditorTab={setActiveEditorTab}
+                  onCloseNote={() => {
+                    setIsNoteOpen(false);
+                    setActiveEditorTab('code');
+                  }}
+                />
+              </div>
+              <div className="h-[40%] min-h-[180px] rounded-lg overflow-hidden border border-border bg-card shadow-sm">
+                <ProblemPageTestResult
+                  codeOutput={codeOutput}
+                  isCodeRunning={isCodeRunning}
+                  theme={resolvedTheme}
+                  problemInfo={problemInfo || (liveGeneratedProblem ? {
+                    ...liveGeneratedProblem,
+                    testCases: liveGeneratedProblem.testCases?.visible || liveGeneratedProblem.testCases || [],
+                  } as any : null)}
+                  session={session}
+                  submissionOutput={submissionOutput}
+                  setSubmissionOutput={setSubmissionOutput}
+                  activeConsoleTab={consoleTab}
+                  setActiveConsoleTab={setConsoleTab}
+                />
+              </div>
+            </div>
+          )}
+          {mobilePane === 'ai' && (
+            <div className="flex-1 rounded-lg overflow-hidden border border-border bg-card shadow-sm">
+              <ProblemPageRightPanel
+                layout={currentLayout === 'default' || currentLayout === 'focus' ? 'leet' : currentLayout}
+                problemId={problemId}
+                problemInfo={problemInfo}
+                sourceCode={sourceCode}
+                setSourceCode={setSourceCode}
+                theme={resolvedTheme}
+                onClose={() => setMobilePane('code')}
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="hidden md:block w-full h-full">
         {currentLayout === 'leet' || currentLayout === 'note-taking' || currentLayout === 'debug' ? (
           /* 3-Column Layout (Matching Leet, Note-taking, and Debug reference modes) */
           <ResizablePanelGroup key={layoutKey} direction="horizontal" className="w-full h-full">
@@ -907,7 +1045,7 @@ export default function ProblemPage() {
                 )}
                 {problemInfo && currentTab === "submissions" && (
                   <ProblemPageSubmission
-                    theme={theme}
+                    theme={resolvedTheme}
                     problemInfo={problemInfo}
                     setCurrentTab={setCurrentTab}
                     setSubmissionOutput={setSubmissionOutput}
@@ -926,10 +1064,10 @@ export default function ProblemPage() {
                 <ResizablePanel
                   defaultSize={60}
                   minSize={25}
-                  className="rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] shadow-sm"
+                  className="rounded-lg overflow-hidden border border-border bg-card shadow-sm"
                 >
                   <ProblemPageCodeEditor
-                    theme={theme}
+                    theme={resolvedTheme}
                     selectedLanguage={selectedLanguage}
                     setSelectedLanguage={setSelectedLanguage}
                     setSelectedLanguageCode={setSelectedLanguageCode}
@@ -953,12 +1091,12 @@ export default function ProblemPage() {
                 <ResizablePanel
                   defaultSize={40}
                   minSize={20}
-                  className="rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] shadow-sm"
+                  className="rounded-lg overflow-hidden border border-border bg-card shadow-sm"
                 >
                   <ProblemPageTestResult
                     codeOutput={codeOutput}
                     isCodeRunning={isCodeRunning}
-                    theme={theme}
+                    theme={resolvedTheme}
                     problemInfo={problemInfo || (liveGeneratedProblem ? {
                       ...liveGeneratedProblem,
                       testCases: liveGeneratedProblem.testCases?.visible || liveGeneratedProblem.testCases || [],
@@ -975,7 +1113,7 @@ export default function ProblemPage() {
 
             <ResizableHandle />
 
-            {/* Column 3: Right Panel (✨ Leet AI Chat / 📄 Notes / 🪲 Debugger) */}
+            {/* Column 3: Right Panel */}
             <ResizablePanel defaultSize={30} minSize={20} className="overflow-hidden">
               <ProblemPageRightPanel
                 layout={currentLayout}
@@ -983,7 +1121,7 @@ export default function ProblemPage() {
                 problemInfo={problemInfo}
                 sourceCode={sourceCode}
                 setSourceCode={setSourceCode}
-                theme={theme}
+                theme={resolvedTheme}
                 onClose={() => handleSelectLayout('default')}
               />
             </ResizablePanel>
@@ -995,7 +1133,7 @@ export default function ProblemPage() {
             <ResizablePanel
               defaultSize={panelSizes.left}
               minSize={15}
-              className="rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] flex flex-col shadow-sm"
+              className="rounded-lg overflow-hidden border border-border bg-card flex flex-col shadow-sm"
             >
               <ProblemPageNavigation
                 currentTab={currentTab}
@@ -1006,7 +1144,7 @@ export default function ProblemPage() {
                 showBuilderHud={showBuilderHud}
                 onToggleBuilderHud={() => setShowBuilderHud((prev) => !prev)}
               />
-              <div className="flex-1 overflow-y-auto min-h-0 bg-white dark:bg-[#1a1a1a]">
+              <div className="flex-1 overflow-y-auto min-h-0 bg-card">
                 {(liveGeneratedProblem || isLiveGenerating) && currentTab === "description" ? (
                   <GammaProblemCanvas
                     problem={liveGeneratedProblem}
@@ -1033,10 +1171,10 @@ export default function ProblemPage() {
                   <ProblemPageDescription problemInfo={problemInfo} session={session} />
                 )}
                 {problemInfo && currentTab === "editorial" && (
-                  <div className="p-6 text-xs text-neutral-700 dark:text-neutral-300 space-y-4">
-                    <h2 className="text-base font-bold text-neutral-900 dark:text-white">Editorial Approach</h2>
+                  <div className="p-6 text-xs text-muted-foreground space-y-4">
+                    <h2 className="text-base font-bold text-foreground">Editorial Approach</h2>
                     <p className="leading-relaxed">
-                      To solve this problem with optimal time and space complexity, consider a two-pointer or hash-map lookup approach to reduce search time from \(O(N^2)\) to \(O(N)\).
+                      To solve this problem with optimal time and space complexity, consider a two-pointer or hash-map lookup approach to reduce search time from O(N^2) to O(N).
                     </p>
                   </div>
                 )}
@@ -1046,7 +1184,7 @@ export default function ProblemPage() {
                 {(isAskAiOpen || currentTab === "askAi") && currentTab === "askAi" && (
                   <ProblemPageAiTab
                     sourceCode={sourceCode}
-                    theme={theme}
+                    theme={resolvedTheme}
                     problemInfo={problemInfo}
                     onSwitchTab={setCurrentTab}
                     onApplyCode={(code) => {
@@ -1057,7 +1195,7 @@ export default function ProblemPage() {
                 )}
                 {problemInfo && currentTab === "submissions" && (
                   <ProblemPageSubmission
-                    theme={theme}
+                    theme={resolvedTheme}
                     problemInfo={problemInfo}
                     setCurrentTab={setCurrentTab}
                     setSubmissionOutput={setSubmissionOutput}
@@ -1076,10 +1214,10 @@ export default function ProblemPage() {
                 <ResizablePanel
                   defaultSize={60}
                   minSize={25}
-                  className="rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] shadow-sm"
+                  className="rounded-lg overflow-hidden border border-border bg-card shadow-sm"
                 >
                   <ProblemPageCodeEditor
-                    theme={theme}
+                    theme={resolvedTheme}
                     selectedLanguage={selectedLanguage}
                     setSelectedLanguage={setSelectedLanguage}
                     setSelectedLanguageCode={setSelectedLanguageCode}
@@ -1103,12 +1241,12 @@ export default function ProblemPage() {
                 <ResizablePanel
                   defaultSize={40}
                   minSize={20}
-                  className="rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] shadow-sm"
+                  className="rounded-lg overflow-hidden border border-border bg-card shadow-sm"
                 >
                   <ProblemPageTestResult
                     codeOutput={codeOutput}
                     isCodeRunning={isCodeRunning}
-                    theme={theme}
+                    theme={resolvedTheme}
                     problemInfo={problemInfo}
                     session={session}
                     submissionOutput={submissionOutput}
@@ -1121,6 +1259,7 @@ export default function ProblemPage() {
             </ResizablePanel>
           </ResizablePanelGroup>
         )}
+        </div>
         </div>
       </div>
     </div>

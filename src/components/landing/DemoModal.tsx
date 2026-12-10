@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, CheckCircle2, Calendar, Users, Cpu, ArrowRight, Shield, Terminal, Code2 } from "lucide-react";
+import { X, CheckCircle2, ArrowRight, Terminal } from "lucide-react";
 import { toast } from "sonner";
 
 interface DemoModalProps {
@@ -49,18 +49,16 @@ export default function DemoModal({ isOpen, onClose }: DemoModalProps) {
 
         {!isSubmitted ? (
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <div className="w-6 h-6 rounded-lg bg-[#1C1B19] dark:bg-white flex items-center justify-center text-white dark:text-[#1C1B19] font-bold text-xs font-mono">
-                E
-              </div>
-              <span className="text-xs font-mono uppercase tracking-wider text-neutral-500">EasyCode Platform Tour</span>
+            <div className="flex items-center gap-1 mb-2">
+              <img src="/qode-logo.png" alt="Qode" className="w-6 h-6 object-contain" />
+              <span className="text-xs font-mono uppercase tracking-wider text-neutral-500">ode Platform Tour</span>
             </div>
 
             <h3 className="text-2xl font-serif tracking-tight font-medium text-neutral-900 dark:text-white mb-1">
-              Master algorithms with EasyCode.
+              Master algorithms with Qode.
             </h3>
             <p className="text-xs text-neutral-600 dark:text-neutral-400 mb-6 leading-relaxed font-normal">
-              Learn how 3,500+ LeetCode problems, Monaco Editor, remote JudgeAPI execution, and 20+ frontier AI models accelerate your technical mastery.
+              Learn how 3,500+ algorithmic problems, Monaco Editor, remote JudgeAPI execution, and 20+ frontier AI models accelerate your technical mastery.
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -165,7 +163,7 @@ export default function DemoModal({ isOpen, onClose }: DemoModalProps) {
             </div>
             <div>
               <h4 className="text-xl font-serif font-medium text-neutral-900 dark:text-white mb-1">
-                Welcome to EasyCode!
+                Welcome to Qode!
               </h4>
               <p className="text-xs text-neutral-600 dark:text-neutral-400 max-w-sm mx-auto leading-relaxed font-normal">
                 Thank you, <strong className="text-neutral-900 dark:text-white">{name}</strong>. We've sent your platform access walkthrough and curated question sets to <span className="font-mono text-neutral-800 dark:text-neutral-200">{email}</span>.

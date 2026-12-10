@@ -18,9 +18,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EasyCode — AI Coding & Algorithmic Engineering Platform",
+  title: "Qode — AI Coding & Algorithmic Engineering Platform",
   description: "Master Data Structures and Algorithms with Monaco Editor, real-time JudgeAPI execution across C, C++, Java, Python, JS, and 20+ frontier AI reasoning models.",
-  icons: "/favicon.ico",
+  icons: "/qode-logo.png",
 };
 
 export default function RootLayout({
@@ -33,7 +33,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased selection:bg-neutral-500/20 font-sans`}
       >
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <AuthProvider>
             <Header />
             {children}

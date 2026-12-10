@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Brain, ChevronRight } from "lucide-react";
+import { Terminal, ChevronRight } from "lucide-react";
 import TerminalFace from "@/components/common/TerminalFace";
 
 interface ThinkingProcessBlockProps {
@@ -37,7 +37,7 @@ export default function ThinkingProcessBlock({
           className="inline-flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors cursor-pointer select-none group py-0.5"
           title={isOpen ? "Click to collapse thoughts" : "Click to view thought process"}
         >
-          <Brain className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 group-hover:text-amber-500 transition-colors" />
+          <Terminal className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 group-hover:text-amber-500 transition-colors" />
           <span className="font-medium">Thought process</span>
           <ChevronRight
             className={`w-3.5 h-3.5 text-neutral-400 transition-transform duration-200 ${

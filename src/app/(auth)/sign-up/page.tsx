@@ -68,11 +68,11 @@ export default function SignUpPage() {
       <div className="w-full">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
             Create an Account
           </h1>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1.5">
-            You are few moments away from getting started!
+          <p className="text-sm text-muted-foreground mt-1.5">
+            Create a Qode account to save submissions and track your progress.
           </p>
         </div>
 
@@ -80,17 +80,18 @@ export default function SignUpPage() {
         <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
           {/* Username Field */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            <label htmlFor="signup-username" className="text-xs font-semibold text-foreground">
               Username
             </label>
             <input
+              id="signup-username"
               type="text"
               placeholder="Enter your username"
               {...form.register("username")}
-              className="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#141417] border border-neutral-200 dark:border-neutral-800 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none focus:border-neutral-900 dark:focus:border-neutral-200 focus:ring-1 focus:ring-neutral-900 dark:focus:ring-neutral-200 transition-all"
+              className="w-full h-11 px-3.5 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 transition-all"
             />
             {form.formState.errors.username && (
-              <p className="text-xs text-red-500">
+              <p className="text-xs text-destructive">
                 {form.formState.errors.username.message}
               </p>
             )}
@@ -98,17 +99,18 @@ export default function SignUpPage() {
 
           {/* Email Field */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            <label htmlFor="signup-email" className="text-xs font-semibold text-foreground">
               Email
             </label>
             <input
+              id="signup-email"
               type="email"
               placeholder="Enter your email"
               {...form.register("email")}
-              className="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#141417] border border-neutral-200 dark:border-neutral-800 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none focus:border-neutral-900 dark:focus:border-neutral-200 focus:ring-1 focus:ring-neutral-900 dark:focus:ring-neutral-200 transition-all"
+              className="w-full h-11 px-3.5 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 transition-all"
             />
             {form.formState.errors.email && (
-              <p className="text-xs text-red-500">
+              <p className="text-xs text-destructive">
                 {form.formState.errors.email.message}
               </p>
             )}
@@ -116,20 +118,22 @@ export default function SignUpPage() {
 
           {/* Password Field */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            <label htmlFor="signup-password" className="text-xs font-semibold text-foreground">
               Password
             </label>
             <div className="relative">
               <input
+                id="signup-password"
                 type={isShowingPassword ? "text" : "password"}
                 placeholder="••••••••••••"
                 {...form.register("password")}
-                className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-white dark:bg-[#141417] border border-neutral-200 dark:border-neutral-800 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none focus:border-neutral-900 dark:focus:border-neutral-200 focus:ring-1 focus:ring-neutral-900 dark:focus:ring-neutral-200 transition-all"
+                className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 transition-all"
               />
               <button
                 type="button"
+                aria-label={isShowingPassword ? "Hide password" : "Show password"}
                 onClick={() => setIsShowingPassword(!isShowingPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 {isShowingPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -139,20 +143,20 @@ export default function SignUpPage() {
               </button>
             </div>
             {form.formState.errors.password && (
-              <p className="text-xs text-red-500">
+              <p className="text-xs text-destructive">
                 {form.formState.errors.password.message}
               </p>
             )}
           </div>
 
           {/* Legal disclaimer */}
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 pt-1 leading-relaxed">
-            By signing up, you accept EasyCode{" "}
-            <Link href="/about" className="text-neutral-800 dark:text-neutral-200 underline underline-offset-2 hover:opacity-80 transition-opacity">
+          <p className="text-xs text-muted-foreground pt-1 leading-relaxed">
+            By signing up, you accept Qode{" "}
+            <Link href="/about" className="text-foreground underline underline-offset-2 hover:opacity-80 transition-opacity">
               privacy policy
             </Link>{" "}
             and{" "}
-            <Link href="/about" className="text-neutral-800 dark:text-neutral-200 underline underline-offset-2 hover:opacity-80 transition-opacity">
+            <Link href="/about" className="text-foreground underline underline-offset-2 hover:opacity-80 transition-opacity">
               terms of service
             </Link>
             .
@@ -162,7 +166,7 @@ export default function SignUpPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full h-11 rounded-xl bg-neutral-950 hover:bg-neutral-900 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 font-semibold text-sm shadow-md shadow-neutral-950/10 dark:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
+            className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
           >
             {isSubmitting ? (
               <>
@@ -177,8 +181,8 @@ export default function SignUpPage() {
 
         {/* Divider */}
         <div className="relative flex items-center justify-center my-6">
-          <div className="border-t border-neutral-200 dark:border-neutral-800 w-full" />
-          <span className="bg-white dark:bg-[#0a0a0c] px-3 text-xs text-neutral-400 dark:text-neutral-500 font-medium absolute">
+          <div className="border-t border-border w-full" />
+          <span className="bg-background px-3 text-xs text-muted-foreground font-medium absolute">
             or
           </span>
         </div>
@@ -188,9 +192,9 @@ export default function SignUpPage() {
           <button
             type="button"
             onClick={() => signIn("google", { callbackUrl: "/problems" })}
-            className="w-full h-11 rounded-xl bg-white dark:bg-[#141417] hover:bg-neutral-50 dark:hover:bg-[#1a1a1e] border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center gap-3 transition-all cursor-pointer shadow-2xs"
+            className="w-full h-11 rounded-xl bg-card hover:bg-accent border border-border text-xs font-semibold text-foreground flex items-center justify-center gap-3 transition-all cursor-pointer shadow-2xs"
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24">
+            <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="#4285F4"
                 d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
@@ -214,17 +218,13 @@ export default function SignUpPage() {
 
         {/* Footer Navigation Link */}
         <div className="mt-7 text-center">
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-muted-foreground">
             Already have an account?{" "}
             <Link
               href="/sign-in"
-              onClick={(e) => {
-                e.preventDefault();
-                router.push("/sign-in");
-              }}
-              className="font-semibold text-neutral-900 dark:text-white hover:underline transition-all cursor-pointer"
+              className="font-semibold text-foreground hover:underline transition-all cursor-pointer"
             >
-              Log In
+              Sign in
             </Link>
           </p>
         </div>

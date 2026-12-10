@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
 
       const res = await fetch(searchUrl, {
         headers: {
-          "User-Agent": "EasyCode-Hub-Explorer/2.0",
+          "User-Agent": "Qode-Hub-Explorer/2.0",
           Accept: "application/json",
         },
         signal: controller.signal,

@@ -183,7 +183,7 @@ export function ProviderLogo({
     );
   }
 
-  // 12. Cohere (Official Coral Shape)
+  // 12. Cohere
   if (p.includes("cohere") || m.includes("command")) {
     return (
       <svg
@@ -193,7 +193,7 @@ export function ProviderLogo({
         fill="currentColor"
         className={className}
       >
-        <path d="M12 3a9 9 0 0 0-9 9c0 4.1 2.8 7.6 6.8 8.6.6.1.8-.3.8-.6v-2.2c-2.8.6-3.4-1.4-3.4-1.4-.4-1.1-1-1.4-1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.4-2.2-.3-4.5-1.1-4.5-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c2-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.5 5 .4.3.7.9.7 1.8v2.7c0 .3.2.7.8.6A9 9 0 0 0 21 12a9 9 0 0 0-9-9z" />
+        <path d="M9.5 4C5.9 4 3 6.7 3 10.1c0 2.9 2.2 5.4 5.2 5.9 1.6.3 3-.9 3-2.5V11c0-1.4 1.1-2.5 2.5-2.5h3.8C19.4 8.5 21 6.9 21 5c0-.6-.4-1-1-1H9.5zm5 7.5c-1.9 0-3.5 1.6-3.5 3.5v1.5c0 1.9 1.6 3.5 3.5 3.5h3c1.9 0 3.5-1.6 3.5-3.5v-1.5c0-1.9-1.6-3.5-3.5-3.5h-3z" />
       </svg>
     );
   }
@@ -334,16 +334,21 @@ export function ProviderLogo({
     );
   }
 
-  // Default: EasyCode Platform Sparkle / Star
+  // Default: Qode Platform Icon (Code Brackets)
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       className={className}
     >
-      <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+      <polyline points="16 18 22 12 16 6" />
+      <polyline points="8 6 2 12 8 18" />
     </svg>
   );
 }

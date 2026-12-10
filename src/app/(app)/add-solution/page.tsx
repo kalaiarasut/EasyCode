@@ -25,10 +25,12 @@ import { ISubmission } from '@/models/Submission';
 import { toast } from 'sonner';
 import { Types } from 'mongoose';
 import Link from 'next/link';
+import { useTheme } from 'next-themes';
 
 function AddSolutionContent() {
 
   const [mounted, setMounted] = useState<boolean>(false);
+  const { resolvedTheme } = useTheme();
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submission, setSubmission] = useState<ISubmission | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -120,34 +122,34 @@ function AddSolutionContent() {
   if (!mounted) return null;
 
   return (
-    <div className='w-full flex justify-center'>
-      <div style={{ background: "var(--card)" }} className="w-[90%] h-full px-4">
+    <div className='w-full flex justify-center px-3 sm:px-6' data-color-mode={resolvedTheme === 'dark' ? 'dark' : 'light'}>
+      <div style={{ background: "var(--card)" }} className="w-full max-w-7xl h-full px-3 sm:px-6 pb-6 rounded-xl">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            <div className="flex items-center gap-4 mt-4 border-b-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 mt-4 border-b border-border pb-3">
               <FormField
                 name="title"
                 control={form.control}
                 render={({ field }) => (
                   <FormItem className='w-full'>
                     <FormControl>
-                      <Input placeholder='Enter your title' {...field} className='customTransparent text-2xl h-14 border-none focus-visible:ring-[0px]' />
+                      <Input placeholder='Enter your title' {...field} className='customTransparent text-xl sm:text-2xl h-12 sm:h-14 border-none focus-visible:ring-[0px]' />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <div className="flex w-[18%] justify-between">
-                <Link href={`/problem/${submission?.problemId}`}>
-                  <Button type='button' variant="outline" className='w-24 font-semibold h-10 cursor-pointer'>Cancel</Button>
-                </Link>
-                <Button disabled={isSubmitting} className='w-24 bg-green-400 text-white font-semibold h-10 cursor-pointer hover:bg-green-500 disabled:bg-green-500'>{isSubmitting ? <><Loader2 className='animate-spin resize-custom w-5' /> Wait</> : <><Send /> Post</>}</Button>
+              <div className="flex items-center gap-2 shrink-0 justify-end">
+                <Button type='button' variant="outline" asChild className='w-24 font-semibold h-10 cursor-pointer'>
+                  <Link href={`/problem/${submission?.problemId}`}>Cancel</Link>
+                </Button>
+                <Button disabled={isSubmitting} className='w-24 font-semibold h-10 cursor-pointer gap-1.5'>{isSubmitting ? <><Loader2 className='animate-spin w-4 h-4' /> Wait</> : <><Send className='w-4 h-4' /> Post</>}</Button>
               </div>
             </div>
             <div className="w-full">
-              <div className="relative w-full h-10 flex items-center gap-2 px-2 truncate">
+              <div className="relative w-full min-h-10 flex flex-wrap items-center gap-2 px-2 py-1">
                 {allTags.length > 0 && allTags.filter((value) => value !== "").map((value, index) =>
-                  <h2 key={index} className="bg-[var(--sidebar-accent)] px-6 h-8 rounded-full flex items-center justify-center border">{value}</h2>
+                  <h2 key={index} className="bg-[var(--sidebar-accent)] px-4 h-7 text-sm rounded-full flex items-center justify-center border border-border">{value}</h2>
                 )}
               </div>
               <FormField
@@ -156,7 +158,7 @@ function AddSolutionContent() {
                 render={({ field }) => (
                   <FormItem className='w-full'>
                     <FormControl>
-                      <Input placeholder='Tags (add space seperated tags)'
+                      <Input placeholder='Tags (add space separated tags)'
                         value={Array.isArray(field.value) ? field.value.join(" ") : field.value}
                         onChange={(e) => {
                           const inputValue = e.target.value;
@@ -170,8 +172,8 @@ function AddSolutionContent() {
                 )}
               />
             </div>
-            <div className="w-full h-[calc(100vh-5.5rem)] flex gap-2 mt-4">
-              <ScrollArea className="w-1/2 h-full rounded-md">
+            <div className="w-full lg:h-[calc(100vh-12rem)] flex flex-col lg:flex-row gap-4 mt-4">
+              <ScrollArea className="w-full lg:w-1/2 h-[360px] lg:h-full rounded-md border border-border">
                 <FormField
                   name="explanation"
                   control={form.control}
@@ -180,18 +182,18 @@ function AddSolutionContent() {
                       <MDEditor
                         value={field.value}
                         onChange={(value) => field.onChange(value || "")}
-                        height={"100%"}
+                        height={340}
                         preview='edit'
                         hideToolbar={true}
-                        className='p-2 w-full customTextWhite'
+                        className='p-2 w-full text-foreground'
                       />
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </ScrollArea>
-              <ScrollArea className="w-1/2 h-full rounded-md">
-                <MDEditor.Markdown source={explanationValue} className='markdown-body customTextWhite min-h-full p-4' />
+              <ScrollArea className="w-full lg:w-1/2 h-[360px] lg:h-full rounded-md border border-border">
+                <MDEditor.Markdown source={explanationValue} className='markdown-body text-foreground min-h-full p-4' />
               </ScrollArea>
             </div>
           </form>

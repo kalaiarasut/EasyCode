@@ -10,14 +10,14 @@ export async function performWebSearch(query: string): Promise<string> {
       fetch(
         `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanQuery)}&format=json&utf8=1&srlimit=3`,
         {
-          headers: { "User-Agent": "EasyCodeBot/1.0 (https://easycodehq.vercel.app)" },
+          headers: { "User-Agent": "QodeBot/1.0 (https://qode.dev)" },
           signal: AbortSignal.timeout(4000),
         }
       ).then((r) => (r.ok ? r.json() : null)),
       fetch(
         `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&site=stackoverflow&pagesize=3&q=${encodeURIComponent(cleanQuery)}`,
         {
-          headers: { "User-Agent": "EasyCodeBot/1.0 (https://easycodehq.vercel.app)" },
+          headers: { "User-Agent": "QodeBot/1.0 (https://qode.dev)" },
           signal: AbortSignal.timeout(4000),
         }
       ).then((r) => (r.ok ? r.json() : null)),
@@ -36,7 +36,7 @@ export async function performWebSearch(query: string): Promise<string> {
           const sumRes = await fetch(
             `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(firstTitle.replace(/\s+/g, "_"))}`,
             {
-              headers: { "User-Agent": "EasyCodeBot/1.0 (https://easycodehq.vercel.app)" },
+              headers: { "User-Agent": "QodeBot/1.0 (https://qode.dev)" },
               signal: AbortSignal.timeout(3000),
             }
           );

@@ -124,7 +124,7 @@ export default function page() {
   }, [fetchAllSubmisssions]);
 
   return (
-    <div className='flex justify-center gap-8 w-full py-8'>
+    <div className='flex flex-col lg:flex-row justify-center items-start gap-6 lg:gap-8 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8'>
       <ProfilePageLeftSection fullUserInfo={fullUserInfo} filterLanguageWiseSubmission={filterLanguageWiseSubmission} userId={userId?.toString() || ""} />
       <ProfilePageRightSection levelWiseSolvedQuestions={levelWiseSolvedQuestions} allQuestioinsLevelWise={allQuestioinsLevelWise} allSubmissions={allSubmissions} />
     </div>

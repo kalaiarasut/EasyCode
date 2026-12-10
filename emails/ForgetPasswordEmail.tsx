@@ -29,7 +29,7 @@ export default function ForgetPasswordVerificationEmail({ username, otp }: Verif
                 </Row>
                 <Row>
                     <Text>
-                        Thank you for using LeetCode Clone (developed by Avijit).
+                        Thank you for using Qode.
                         You recently requested to reset your password. Please use the verification code below to proceed:
                         Code:
                     </Text>

@@ -3,30 +3,20 @@ import React from 'react'
 import Link from 'next/link'
 import { Session } from 'next-auth';
 
-export default function NavLinks({theme, session, pathname}: {theme: string | undefined, session: Session | null, pathname: string}) {
+export default function NavLinks({theme, session, pathname, mobile = false}: {theme: string | undefined, session: Session | null, pathname: string, mobile?: boolean}) {
+  const linkClass = (active: boolean) =>
+    `text-sm transition-colors ${active ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'} ${mobile ? 'py-1.5' : ''}`;
+
   return (
-    <div className="flex gap-6 w-[80%]">
-        <Link href="/problems" className={`${theme === "dark"? pathname === "/problems"? 'text-white': 'text-neutral-300' 
-          : 
-          pathname === "/problems"? '' : 'text-neutral-400'}`}>Problems</Link>
-
-        <Link href="/solution" className={`${theme === "dark"? pathname === "/solution"? 'text-white': 'text-neutral-300' 
-          : 
-          pathname === "/solution"? '' : 'text-neutral-400'}`}>Discuss</Link>
-
-        <Link href="/about" className={`${theme === "dark"? pathname === "/about"? 'text-white': 'text-neutral-300' 
-          : 
-          pathname === "/about"? '' : 'text-neutral-400'}`}>Explore</Link>
-
-        <Link href="/store" className={`${theme === "dark"? pathname === "/store"? 'text-white': 'text-neutral-300' 
-          : 
-          pathname === "/store"? '' : 'text-neutral-400'}`}>Store</Link>
-
-        {session && session.user.userType === "admin" && (
-          <Link href="/add-problem" className={`${theme === "dark"? pathname === "/add-problem"? 'text-white': 'text-neutral-300' 
-          : 
-          pathname === "/add-problem"? '' : 'text-neutral-400'}`}>Add Problem</Link>
-        )}
-      </div>
+    <nav aria-label="Primary navigation" className={mobile ? "flex flex-col gap-1" : "flex items-center gap-5 lg:gap-6"}>
+      <Link href="/problems" className={linkClass(pathname === "/problems")}>Problems</Link>
+      <Link href="/workspace" className={linkClass(pathname.startsWith("/workspace"))}>Workspace</Link>
+      <Link href="/solution" className={linkClass(pathname === "/solution")}>Discuss</Link>
+      <Link href="/about" className={linkClass(pathname === "/about")}>About</Link>
+      <Link href="/store" className={linkClass(pathname === "/store")}>Store</Link>
+      {session && session.user.userType === "admin" && (
+        <Link href="/add-problem" className={linkClass(pathname === "/add-problem")}>Add Problem</Link>
+      )}
+    </nav>
   )
 }

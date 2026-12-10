@@ -7,12 +7,12 @@ import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
 
 export function ModeToggle() {
-  const { setTheme, theme } = useTheme()
+  const { setTheme, resolvedTheme } = useTheme()
 
   const handleThemeToggle = () => {
-    if(theme === "dark"){
+    if (resolvedTheme === "dark") {
       setTheme("light");
-    } else{
+    } else {
       setTheme("dark");
     }
   }

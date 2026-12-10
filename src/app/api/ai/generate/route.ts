@@ -656,7 +656,7 @@ export async function POST(req: NextRequest) {
                             "Content-Type": "application/json",
                             "Authorization": `Bearer ${apiKey}`,
                             "HTTP-Referer": "http://localhost:3000",
-                            "X-Title": "EasyCode"
+                            "X-Title": "Qode"
                         },
                         body: JSON.stringify({
                             model: "auto",

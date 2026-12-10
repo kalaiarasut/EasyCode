@@ -2,16 +2,7 @@
 
 import React, { useRef, useState, useEffect } from "react";
 import { motion, useScroll, useTransform, useSpring } from "framer-motion";
-import {
-  Sparkles,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Terminal,
-  Cpu,
-  Layers,
-  Code2
-} from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
 
 const PROCESS_STEPS = [
@@ -102,7 +93,6 @@ const PROCESS_STEPS = [
             className="px-4 py-1.5 rounded-full bg-white text-neutral-950 text-xs font-semibold hover:bg-neutral-200 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <span>Share Solution</span>
-            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>

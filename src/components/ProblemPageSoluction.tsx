@@ -73,7 +73,7 @@ export default function ProblemPageSoluction({ problemId }: { problemId: string 
       {(!isLoading && filteredAllSolutions.length > 0) &&
         <div className="relative overflow-hidden">
           <div className="w-full flex items-center border px-2 mb-4">
-            <Search className='resize-custom w-5 text-gray-500' />
+            <Search className='w-4 h-4 text-muted-foreground mr-1.5' />
             <Input onChange={handleSearch} placeholder='Search' className='customTransparent border-none focus-visible:ring-[0px] text-sm' />
           </div>
           <ScrollArea className="px-4 h-[calc(100vh-13rem)]">
@@ -91,16 +91,16 @@ export default function ProblemPageSoluction({ problemId }: { problemId: string 
                     )}
                   </div>
                   <div className="flex gap-4">
-                    <div className="flex gap-2 text-sm items-center text-gray-500"><ThumbsUp className='resize-custom w-4' /> {likes}</div>
-                    <div className="flex gap-2 text-sm items-center text-gray-500"><Eye className='resize-custom w-4' /> {views}k</div>
-                    <div className="flex gap-2 text-sm items-center text-gray-500"><MessageCircle className='resize-custom w-4' /> {comments}</div>
+                    <div className="flex gap-2 text-sm items-center text-muted-foreground"><ThumbsUp className='w-4 h-4' /> {likes}</div>
+                    <div className="flex gap-2 text-sm items-center text-muted-foreground"><Eye className='w-4 h-4' /> {views}k</div>
+                    <div className="flex gap-2 text-sm items-center text-muted-foreground"><MessageCircle className='w-4 h-4' /> {comments}</div>
                   </div>
                 </div>
               </div>
             )}
           </ScrollArea>
 
-          <div style={{ background: "var(--card)" }} className={`absolute left-0 w-full min-h-screen text-white transition-all duration-400 ${isSolutionTapOpen ? 'top-0' : 'top-[100%]'}`}>
+          <div style={{ background: "var(--card)" }} className={`absolute left-0 w-full min-h-screen text-card-foreground transition-all duration-400 ${isSolutionTapOpen ? 'top-0' : 'top-[100%]'}`}>
             <ProblemPageSolutionShow setSelectedSolution={setSelectedSolution} setIsSolutionTabOpen={setIsSolutionTabOpen} selectedSolution={selectedSolution} />
           </div>
         </div>

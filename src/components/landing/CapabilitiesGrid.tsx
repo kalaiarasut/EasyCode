@@ -5,24 +5,16 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Code2,
-  GitBranch,
   Terminal,
-  ShieldCheck,
-  ArrowRight,
-  Sparkles,
   Cpu,
-  Layers,
-  CheckCircle2,
-  Lock,
-  BookOpen,
-  Zap
+  BookOpen
 } from "lucide-react";
 
 const CAPABILITIES = [
   {
     id: "judge-api",
     icon: "5+",
-    iconComponent: Zap,
+    iconComponent: Code2,
     title: "5 Languages (C, C++, Java, Py, JS)",
     description: "Compile and execute code across 5 core languages (C, C++, Java, Python 3, JavaScript) in real time with automated test case validation, execution time (ms), and memory profiling.",
     learnMoreText: "Learn more",
@@ -84,7 +76,7 @@ export default function CapabilitiesGrid() {
           </div>
 
           <div className="max-w-md text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed font-normal">
-            Every feature in EasyCode is built to remove friction from competitive programming, algorithm brainstorming, and interview preparation.
+            Every feature in Qode is built to remove friction from competitive programming, algorithm brainstorming, and interview preparation.
           </div>
         </div>
 

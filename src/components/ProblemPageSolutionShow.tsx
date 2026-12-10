@@ -27,9 +27,9 @@ export default function ProblemPageSolutionShow({ setSelectedSolution, setIsSolu
                     <ArrowLeft />
                     <h4 className="">All Solutions</h4>
                 </div>
-                <div className="flex items-center gap-3 text-gray-400">
-                    <Link className='resize-custom w-5' />
-                    <Table2 className='resize-custom w-5' />
+                <div className="flex items-center gap-3 text-muted-foreground">
+                    <Link className='w-4 h-4' />
+                    <Table2 className='w-4 h-4' />
                 </div>
             </div>
             <div className="px-4 pb-4">
@@ -42,13 +42,13 @@ export default function ProblemPageSolutionShow({ setSelectedSolution, setIsSolu
                     </div>
                     <div className="">
                         <h2 className="">{(selectedSolution?.userId as IUser)?.username}</h2>
-                        <div className="flex gap-3 text-gray-500">
-                            <div className="flex gap-2 text-sm">
-                                <Eye className='resize-custom w-4' />
+                        <div className="flex gap-3 text-muted-foreground">
+                            <div className="flex gap-2 text-sm items-center">
+                                <Eye className='w-4 h-4' />
                                 22095
                             </div>
-                            <div className="flex gap-2 text-sm">
-                                <Calendar className='resize-custom w-4' />
+                            <div className="flex gap-2 text-sm items-center">
+                                <Calendar className='w-4 h-4' />
                                 {selectedSolution && formatDate(selectedSolution.createdAt as Date)}
                             </div>
                         </div>
@@ -60,7 +60,7 @@ export default function ProblemPageSolutionShow({ setSelectedSolution, setIsSolu
                     )}
                 </div>
 
-                <MDEditor.Markdown source={selectedSolution?.explanation}  className='markdown-body customTransparent customTextWhite min-h-full py-4 px-2 mt-8' />
+                <MDEditor.Markdown source={selectedSolution?.explanation} className='markdown-body customTransparent text-foreground min-h-full py-4 px-2 mt-8' />
             </div>
         </ScrollArea>
     )

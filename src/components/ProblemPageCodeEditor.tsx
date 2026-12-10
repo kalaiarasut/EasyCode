@@ -27,7 +27,7 @@ import {
   Code,
   Eye,
   EyeOff,
-  Sparkles,
+  Bot,
   Loader2,
 } from 'lucide-react';
 import {
@@ -406,7 +406,7 @@ export default function ProblemPageCodeEditor({
         clearTimeout(shimmerTimerRef.current);
       }
       setIsAgentEditing(true);
-      setAgentActionVerb(detail.isReviewModeAccept ? "⚡ Code Applied" : "⚡ Agent Applied Changes");
+      setAgentActionVerb(detail.isReviewModeAccept ? "Code Applied" : "Agent Applied Changes");
       shimmerTimerRef.current = setTimeout(() => {
         setIsAgentEditing(false);
         shimmerTimerRef.current = null;
@@ -544,7 +544,7 @@ export default function ProblemPageCodeEditor({
     if (langConfig?.apiId) {
       setSelectedLanguageCode(langConfig.apiId);
     }
-    setSourceCode(`// EasyCode AI: Synthesizing ${targetLang} solution stub...\n// Initializing typed signatures, imports & class structure...`);
+    setSourceCode(`// Qode AI: Synthesizing ${targetLang} solution stub...\n// Initializing typed signatures, imports & class structure...`);
 
     // 3. Dispatch agent status event for live oceanic wave feedback on editor
     window.dispatchEvent(
@@ -751,7 +751,7 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
         <div className="flex items-center gap-1.5">
           {!isAvailable && (
             <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500 border border-neutral-200/60 dark:border-neutral-700/60">
-              <Sparkles className="w-2.5 h-2.5 text-amber-500/80" />
+              <Bot className="w-2.5 h-2.5 text-amber-500/80" />
               AI
             </span>
           )}
@@ -979,38 +979,24 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
         <>
           {/* Toolbar row: Language selector + Auto | right-side icons - 36px height */}
           <div
-            className="w-full flex items-center justify-between shrink-0 select-none"
-            style={{
-              height: '36px',
-              padding: '0 4px',
-              backgroundColor: 'transparent',
-            }}
+            className="w-full h-9 px-1 flex items-center justify-between shrink-0 select-none border-b border-border"
           >
             {/* Left: Language selector + Auto */}
             <div className="flex items-center gap-1.5">
               {/* 3-Column Language Selector Dropdown */}
               <DropdownMenu open={isLangMenuOpen} onOpenChange={setIsLangMenuOpen}>
                 <DropdownMenuTrigger
-                  className="flex items-center gap-1 cursor-pointer outline-none"
-                  style={{
-                    padding: '4px 8px',
-                    borderRadius: '5px',
-                    fontSize: '14px',
-                    fontWeight: 400,
-                    color: 'rgb(38, 38, 38)',
-                    background: 'transparent',
-                    border: 'none',
-                  }}
+                  className="flex items-center gap-1 cursor-pointer outline-none px-2 py-1 rounded-[5px] text-sm font-normal text-foreground hover:bg-accent/60"
                 >
                   <span>{selectedLanguage}</span>
-                  <ChevronDown style={{ width: '12px', height: '12px', opacity: 0.5 }} />
+                  <ChevronDown className="w-3 h-3 opacity-60" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="p-3 bg-white dark:bg-[#1e1e1e] border border-neutral-200 dark:border-neutral-700 shadow-xl rounded-xl">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1 min-w-[340px] sm:min-w-[480px]">
-                    <div className="space-y-0.5 border-r border-neutral-100 dark:border-neutral-800 pr-2">
+                <DropdownMenuContent align="start" className="p-3 bg-popover border border-border shadow-xl rounded-xl max-w-[calc(100vw-2rem)]">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1 min-w-[240px] sm:min-w-[480px]">
+                    <div className="space-y-0.5 sm:border-r border-border sm:pr-2">
                       {column1Languages.map(renderLangItem)}
                     </div>
-                    <div className="space-y-0.5 border-r border-neutral-100 dark:border-neutral-800 pr-2">
+                    <div className="space-y-0.5 sm:border-r border-border sm:pr-2">
                       {column2Languages.map(renderLangItem)}
                     </div>
                     <div className="space-y-0.5">
@@ -1021,14 +1007,14 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
               </DropdownMenu>
 
               {/* Auto Lock Badge */}
-              <div className="flex items-center gap-1" style={{ fontSize: '14px', color: 'rgba(0,0,0,0.55)' }}>
-                <Lock style={{ width: '12px', height: '12px' }} />
+              <div className="flex items-center gap-1 text-xs sm:text-sm text-muted-foreground">
+                <Lock className="w-3 h-3" />
                 <span>Auto</span>
               </div>
             </div>
 
-            {/* Right: Actions - exact LeetCode toolbar: padding 0 4px, gap 4px */}
-            <div className="flex items-center" style={{ padding: '0 4px', gap: '4px' }}>
+            {/* Right: Actions */}
+            <div className="flex items-center px-1 gap-1">
               {[
                 { icon: Braces, label: 'Format', action: handleFormatCode },
                 { icon: Bookmark, label: 'Bookmark', action: () => toast.info("Bookmark added") },
@@ -1042,19 +1028,12 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
                 <Tooltip key={idx}>
                   <TooltipTrigger asChild>
                     <button
+                      type="button"
+                      aria-label={item.label}
                       onClick={item.action}
-                      className="cursor-pointer"
-                      style={{
-                        padding: '4px',
-                        borderRadius: '5px',
-                        color: 'rgba(0,0,0,0.4)',
-                        background: 'transparent',
-                        border: 'none',
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(0,0,0,0.04)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                      className="p-1 rounded-[5px] text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors cursor-pointer"
                     >
-                      <item.icon style={{ width: '14px', height: '14px' }} />
+                      <item.icon className="w-3.5 h-3.5" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>{item.label}</TooltipContent>
@@ -1132,11 +1111,7 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
 
                   {/* Floating Agent Status Badge in Monaco Header */}
                   <div className="absolute top-2 right-4 z-40 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/90 dark:bg-emerald-900/90 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono shadow-xl backdrop-blur-xs select-none">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                    </span>
-                    <Sparkles className="w-3 h-3 text-emerald-400 animate-spin" style={{ animationDuration: '3s' }} />
+                    <Loader2 className="w-3 h-3 text-emerald-400 animate-spin" />
                     <span className="font-semibold">{agentActionVerb}</span>
                   </div>
                 </motion.div>
@@ -1197,12 +1172,12 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
             >
               <div className="flex items-center justify-between border-b border-black/[0.08] dark:border-white/[0.08] pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">
-                    <Sparkles className="w-4 h-4" />
+                  <div className="p-2 rounded-xl bg-muted text-foreground border border-border">
+                    <Bot className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">Generate {pendingGenLang} Code?</h3>
-                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400">AI Starter Code Synthesis</p>
+                    <h3 className="text-sm font-semibold text-foreground">Generate {pendingGenLang} Code?</h3>
+                    <p className="text-[11px] text-muted-foreground">AI Starter Code Synthesis</p>
                   </div>
                 </div>
                 <button
@@ -1219,7 +1194,7 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
                   This problem was generated with starter code in <strong className="text-neutral-900 dark:text-white font-semibold">{selectedLanguage}</strong>.
                 </p>
                 <p className="text-neutral-500 dark:text-neutral-400">
-                  Would you like EasyCode AI to synthesize the tailored <strong className="text-amber-600 dark:text-amber-300 font-semibold">{pendingGenLang}</strong> class signature, parameter typing, and imports?
+                  Would you like Qode AI to synthesize the tailored <strong className="text-amber-600 dark:text-amber-300 font-semibold">{pendingGenLang}</strong> class signature, parameter typing, and imports?
                 </p>
               </div>
 
@@ -1227,14 +1202,14 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
                 <button
                   disabled={isGeneratingStarterCode}
                   onClick={() => setPendingGenLang(null)}
-                  className="px-3.5 py-1.5 rounded-xl border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-medium text-neutral-700 dark:text-neutral-300 transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-1.5 rounded-xl border border-border hover:bg-accent text-xs font-medium text-foreground transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   disabled={isGeneratingStarterCode}
                   onClick={() => handleGenerateLanguageCode(pendingGenLang)}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-semibold text-xs transition-all shadow-md cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs transition-all shadow-xs cursor-pointer disabled:opacity-50"
                 >
                   {isGeneratingStarterCode ? (
                     <>
@@ -1243,7 +1218,7 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Bot className="w-3.5 h-3.5" />
                       <span>Generate {pendingGenLang} Code</span>
                     </>
                   )}

@@ -94,156 +94,170 @@ export default function page() {
     }
 
     return (
-        <div className='w-full h-screen'>
-            <div className="w-full h-[40%] flex items-center gap-12 mb-4 px-24">
-                <div className="w-40 h-40 border-white border-4 rounded-lg overflow-hidden">
-                    <img src={fullUserInfo?.avatar} alt="" className="w-full h-full object-cover" />
+        <div className='w-full min-h-[calc(100vh-3rem)] max-w-5xl mx-auto px-4 sm:px-6 py-8'>
+            <div className="w-full flex flex-col sm:flex-row items-center sm:items-end gap-6 mb-8">
+                <div className="w-28 h-28 sm:w-36 sm:h-36 border-border border-2 rounded-xl overflow-hidden bg-muted shrink-0">
+                    <img src={fullUserInfo?.avatar || "/qode-logo.png"} alt={fullUserInfo?.username ? `${fullUserInfo.username} avatar` : "Profile avatar"} className="w-full h-full object-cover" />
                 </div>
-                <div className="">
-                    <h1 className="text-2xl font-semibold flex items-center gap-4">{fullUserInfo?.username} <ExternalLink className='resize-custom w-5 text-blue-500' /></h1>
-                    <p className="text-gray-500">Leetcode ID: {(fullUserInfo?._id || "").toString()}</p>
+                <div className="text-center sm:text-left">
+                    <h1 className="text-2xl font-semibold flex items-center justify-center sm:justify-start gap-2">
+                        <span>{fullUserInfo?.username}</span>
+                    </h1>
+                    <p className="text-muted-foreground text-sm mt-1">Qode ID: {(fullUserInfo?._id || "").toString()}</p>
                 </div>
             </div>
-            <div className="w-full h-[100%] relative customBackground">
-                <div className="absolute top-[42%] left-[50%] -translate-x-1/2 -translate-y-1/2 w-full h-full flex justify-center items-center">
-                    <div className="w-[20%]">
-                        <h2 className="w-full bg-blue-400 py-4 px-8 text-lg rounded-md">Basic Info</h2>
-                        <div className="flex items-center gap-4 px-4 py-3 cursor-pointer text-gray-500">
-                            <Settings className='resize-custom w-5' />
-                            <h3 className="">Account</h3>
-                        </div>
-                        <div className="flex items-center gap-4 px-4 py-3 cursor-pointer text-gray-500">
-                            <FlaskConical className='resize-custom w-5' />
-                            <h3 className="">Labs</h3>
-                        </div>
-                        <div className="flex items-center gap-4 px-4 py-3 cursor-pointer text-gray-500">
-                            <ShieldCheck className='resize-custom w-5' />
-                            <h3 className="">Privacy</h3>
-                        </div>
-                        <div className="flex items-center gap-4 px-4 py-3 cursor-pointer text-gray-500">
-                            <CreditCard className='resize-custom w-5' />
-                            <h3 className="">Billing</h3>
-                        </div>
-                        <div className="flex items-center gap-4 px-4 py-3 cursor-pointer text-gray-500">
-                            <Package className='resize-custom w-5' />
-                            <h3 className="">Orders</h3>
-                        </div>
+            <div className="w-full flex flex-col md:flex-row gap-6 items-start">
+                <div className="w-full md:w-56 shrink-0 flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0">
+                    <h2 className="shrink-0 bg-primary text-primary-foreground py-2.5 px-4 text-sm font-medium rounded-md">Basic Info</h2>
+                    <div className="shrink-0 flex items-center gap-3 px-4 py-2.5 text-sm text-muted-foreground">
+                        <Settings className='w-4 h-4' />
+                        <span>Account</span>
                     </div>
-                    <div className="w-[60%] h-[48rem] customBackground rounded-md py-4 px-8 border">
-                        <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onSubmit)} className='flex flex-col gap-4'>
-                                <h1 className="font-semibold pt-2 pb-4">Basic Info</h1>
-                                <FormField
-                                    name="username"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <FormItem className='flex gap-12'>
-                                            <FormLabel className='w-32'>Username</FormLabel>
+                    <div className="shrink-0 flex items-center gap-3 px-4 py-2.5 text-sm text-muted-foreground">
+                        <FlaskConical className='w-4 h-4' />
+                        <span>Labs</span>
+                    </div>
+                    <div className="shrink-0 flex items-center gap-3 px-4 py-2.5 text-sm text-muted-foreground">
+                        <ShieldCheck className='w-4 h-4' />
+                        <span>Privacy</span>
+                    </div>
+                    <div className="shrink-0 flex items-center gap-3 px-4 py-2.5 text-sm text-muted-foreground">
+                        <CreditCard className='w-4 h-4' />
+                        <span>Billing</span>
+                    </div>
+                    <div className="shrink-0 flex items-center gap-3 px-4 py-2.5 text-sm text-muted-foreground">
+                        <Package className='w-4 h-4' />
+                        <span>Orders</span>
+                    </div>
+                </div>
+                <div className="w-full flex-1 bg-card rounded-xl py-6 px-5 sm:px-8 border border-border">
+                    <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className='flex flex-col gap-5'>
+                            <h1 className="font-semibold text-lg pb-2 border-b border-border">Basic Info</h1>
+                            <FormField
+                                name="username"
+                                control={form.control}
+                                render={({ field }) => (
+                                    <FormItem className='flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6'>
+                                        <FormLabel className='sm:w-32 shrink-0'>Username</FormLabel>
+                                        <div className='flex-1 space-y-1'>
                                             <FormControl>
-                                                <Input placeholder="Username" {...field} className='text-base p-4 h-11 w-[60%]' />
+                                                <Input placeholder="Username" {...field} className='text-sm h-10 w-full' />
                                             </FormControl>
                                             <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <div className="flex items-center gap-12 mb-4">
-                                    <h2 className="w-32">Email</h2>
-                                    <h2 className="w-[60%] dark:bg-[#212124] focus-visible:border-ring border border-input h-10 rounded-md px-4 py-2 cursor-not-allowed">{fullUserInfo?.email}</h2>
-                                </div>
-                                <FormField
-                                    name="bio"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <FormItem className='flex gap-12'>
-                                            <FormLabel className='w-32'>Bio</FormLabel>
-                                            <textarea className="w-[60%] h-24 rounded-md resize-none dark:bg-[#212124] border border-input focus-visible:border-ring px-4 py-2" onChange={(e) => field.onChange(e.target.value)} value={allValues.bio}></textarea>
+                                        </div>
+                                    </FormItem>
+                                )}
+                            />
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6">
+                                <span className="sm:w-32 shrink-0 text-sm font-medium">Email</span>
+                                <Input disabled readOnly value={fullUserInfo?.email || ""} className="flex-1 h-10 bg-muted text-muted-foreground cursor-not-allowed" />
+                            </div>
+                            <FormField
+                                name="bio"
+                                control={form.control}
+                                render={({ field }) => (
+                                    <FormItem className='flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-6'>
+                                        <FormLabel className='sm:w-32 shrink-0 sm:pt-2'>Bio</FormLabel>
+                                        <div className='flex-1 space-y-1'>
+                                            <textarea className="w-full h-24 rounded-md resize-none bg-background border border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring px-3 py-2 text-sm" onChange={(e) => field.onChange(e.target.value)} value={allValues.bio}></textarea>
                                             <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    name="country"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <FormItem className='flex gap-12'>
-                                            <FormLabel className='w-32'>Country</FormLabel>
+                                        </div>
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                name="country"
+                                control={form.control}
+                                render={({ field }) => (
+                                    <FormItem className='flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6'>
+                                        <FormLabel className='sm:w-32 shrink-0'>Country</FormLabel>
+                                        <div className='flex-1 space-y-1'>
                                             <FormControl>
-                                                <Input placeholder="Country" {...field} className='text-base p-4 h-11 w-[60%]' />
+                                                <Input placeholder="Country" {...field} className='text-sm h-10 w-full' />
                                             </FormControl>
                                             <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    name="university"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <FormItem className='flex gap-12'>
-                                            <FormLabel className='w-32'>University</FormLabel>
+                                        </div>
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                name="university"
+                                control={form.control}
+                                render={({ field }) => (
+                                    <FormItem className='flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6'>
+                                        <FormLabel className='sm:w-32 shrink-0'>University</FormLabel>
+                                        <div className='flex-1 space-y-1'>
                                             <FormControl>
-                                                <Input placeholder="University" {...field} className='text-base p-4 h-11 w-[60%]' />
+                                                <Input placeholder="University" {...field} className='text-sm h-10 w-full' />
                                             </FormControl>
                                             <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    name="github"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <FormItem className='flex gap-12'>
-                                            <FormLabel className='w-32'>Github</FormLabel>
+                                        </div>
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                name="github"
+                                control={form.control}
+                                render={({ field }) => (
+                                    <FormItem className='flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6'>
+                                        <FormLabel className='sm:w-32 shrink-0'>GitHub</FormLabel>
+                                        <div className='flex-1 space-y-1'>
                                             <FormControl>
-                                                <Input placeholder="Github" {...field} className='text-base p-4 h-11 w-[60%]' />
+                                                <Input placeholder="GitHub URL" {...field} className='text-sm h-10 w-full' />
                                             </FormControl>
                                             <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    name="linkdin"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <FormItem className='flex gap-12'>
-                                            <FormLabel className='w-32'>Linkdin</FormLabel>
+                                        </div>
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                name="linkdin"
+                                control={form.control}
+                                render={({ field }) => (
+                                    <FormItem className='flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6'>
+                                        <FormLabel className='sm:w-32 shrink-0'>LinkedIn</FormLabel>
+                                        <div className='flex-1 space-y-1'>
                                             <FormControl>
-                                                <Input placeholder="Linkdin" {...field} className='text-base p-4 h-11 w-[60%]' />
+                                                <Input placeholder="LinkedIn URL" {...field} className='text-sm h-10 w-full' />
                                             </FormControl>
                                             <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    name="skills"
-                                    control={form.control}
-                                    render={({ field }) => (
-                                        <FormItem className='flex gap-12'>
-                                            <FormLabel className='w-32'>Skills</FormLabel>
+                                        </div>
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                name="skills"
+                                control={form.control}
+                                render={({ field }) => (
+                                    <FormItem className='flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6'>
+                                        <FormLabel className='sm:w-32 shrink-0'>Skills</FormLabel>
+                                        <div className='flex-1 space-y-1'>
                                             <FormControl>
-                                                <Input placeholder="Skills (add space seperated tags | Max 6)" value={Array.isArray(field.value)? field.value.join(" ") : field.value} 
+                                                <Input placeholder="Skills (add space separated tags | Max 6)" value={Array.isArray(field.value)? field.value.join(" ") : field.value} 
                                                 onChange={(e) => {
                                                     const inputValue = e.target.value;
                                                     const allSkills = inputValue.split(" ").map((ele) => ele.trim());
                                                     form.setValue("skills", allSkills)
-                                                }} className='text-base p-4 h-11 w-[60%]' autoComplete='off' />
+                                                }} className='text-sm h-10 w-full' autoComplete='off' />
                                             </FormControl>
                                             <FormMessage />
-                                        </FormItem>
+                                        </div>
+                                    </FormItem>
+                                )}
+                            />
+                            {allValues.skills.filter(Boolean).length > 0 && (
+                                <div className="flex flex-wrap gap-2 sm:pl-38">
+                                    {allValues.skills.filter(Boolean).map((skill, index) => 
+                                    <span key={index} className="px-3 py-1 text-xs bg-[var(--sidebar-accent)] rounded-full">{skill}</span>
                                     )}
-                                />
-                                <div className="w-full flex justify-center">
-                                    <div className="w-[60%] flex gap-2">
-                                        {allValues.skills.map((skill, index) => 
-                                        <h3 key={index} className="px-4 py-1 bg-[var(--sidebar-accent)] rounded-full">{skill}</h3>
-                                        )}
-                                    </div>
                                 </div>
-                                <div className="w-full flex justify-center mt-3">
-                                    <Button disabled={isSubmitting} type='submit' className='w-[60%] font-semibold cursor-pointer h-10 text-base'>{isSubmitting ? <><Loader2 className='resize-custom animate-spin w-7 h-7' /> Please wait</> : 'Save'}</Button>
-                                </div>
-                            </form>
-                        </Form>
-                    </div>
+                            )}
+                            <div className="flex justify-end pt-2">
+                                <Button disabled={isSubmitting} type='submit' className='w-full sm:w-auto px-8 font-semibold cursor-pointer h-10 text-sm'>{isSubmitting ? <><Loader2 className='animate-spin w-4 h-4 mr-2' /> Please wait</> : 'Save Changes'}</Button>
+                            </div>
+                        </form>
+                    </Form>
                 </div>
             </div>
         </div>

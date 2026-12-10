@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Brain, X, Trash2, Check, Copy, Sparkles } from "lucide-react";
+import { Brain, X, Trash2, Check, Copy, Info } from "lucide-react";
 import { toast } from "sonner";
 
 export interface MemoryInspectItem {
@@ -31,13 +31,13 @@ export default function InlineMemoryModal({
   onUpdate,
   onDelete,
 }: InlineMemoryModalProps) {
-  if (!memory) return null;
-
-  const [content, setContent] = useState(memory.content);
+  const [content, setContent] = useState(memory?.content || "");
   const [category, setCategory] = useState<"Goal" | "Language" | "Topic" | "Style">(
-    memory.category || "Goal"
+    memory?.category || "Goal"
   );
   const [isSaved, setIsSaved] = useState(false);
+
+  if (!memory) return null;
 
   const handleSave = () => {
     if (!content.trim()) return;
@@ -122,6 +122,8 @@ export default function InlineMemoryModal({
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Close memory modal"
             onClick={onClose}
             className="p-1 rounded-lg text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
@@ -177,7 +179,7 @@ export default function InlineMemoryModal({
           </div>
 
           <div className="p-2.5 rounded-xl bg-amber-500/[0.08] border border-amber-500/15 flex items-start gap-2 text-[11px] text-amber-800 dark:text-amber-300">
-            <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500" />
+            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500" />
             <p className="leading-relaxed">
               This memory is automatically applied across both Workspace and AI Chat to guide code style, problem focus, and explanations.
             </p>

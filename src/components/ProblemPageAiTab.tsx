@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
   Loader2,
   SendHorizontal,
-  Sparkles,
+  Bot,
   Zap,
   Code2,
   Lightbulb,
@@ -166,14 +166,14 @@ const ALL_POSSIBLE_MODELS: ModelItem[] = [
   { id: "ollama-local", name: "Local Ollama Host", provider: "Local", badge: "100% Private", requiredKey: "ollamaUrl", category: "Local" },
 ];
 
-// Model Thinking State Clusters from Claudionary (https://claudionary.com/)
+// Model Thinking State Clusters
 const MODEL_STATE_CLUSTERS = {
   ingestion: ["Perusing", "Deciphering", "Inferring", "Parsing", "Dissecting", "Absorbing", "Surveying"],
-  cognition: ["Pondering", "Cogitating", "Ruminating", "Contemplating", "Deliberating", "Mulling", "Philosophising"],
-  fermentation: ["Brewing", "Simmering", "Marinating", "Percolating", "Caramelizing", "Baking", "Tempering"],
-  synthesis: ["Synthesizing", "Architecting", "Wrangling", "Assembling", "Forging", "Crafting", "Harmonizing"],
-  playful: ["Noodling", "Clauding", "Combobulating", "Quantumizing", "Tinkering", "Booping", "Flibbertigibbeting"],
-  manifestation: ["Actualizing", "Manifesting", "Unfurling", "Actioning", "Accomplishing", "Beaming", "Polishing"],
+  cognition: ["Pondering", "Analyzing", "Evaluating", "Examining", "Reasoning", "Inspecting", "Tracing"],
+  fermentation: ["Processing", "Checking", "Validating", "Comparing", "Verifying", "Refining", "Structuring"],
+  synthesis: ["Synthesizing", "Architecting", "Drafting", "Assembling", "Composing", "Building", "Formatting"],
+  playful: ["Computing", "Optimizing", "Mapping", "Connecting", "Resolving", "Compiling", "Iterating"],
+  manifestation: ["Finalizing", "Completing", "Preparing", "Rendering", "Finishing", "Polishing"],
 };
 
 const DOT_SEQUENCE = [".", "..", "...", "..", "."];
@@ -879,7 +879,7 @@ export default function ProblemPageAiTab({
                         if (onApplyCode) {
                           onApplyCode(extractedCode);
                           setAppliedCodeId(messageId);
-                          toast.success(`⚡ Agent Mode: Applied changes (+${diff.additions} -${diff.deletions} lines) directly to editor!`);
+                          toast.success(`Agent Mode: Applied changes (+${diff.additions} -${diff.deletions} lines) directly to editor!`);
                           window.dispatchEvent(new CustomEvent("easycode-agent-diff-applied", {
                             detail: {
                               addedLineIndices: diff.addedLineIndices,
@@ -933,7 +933,7 @@ export default function ProblemPageAiTab({
           const newChats = [...prev];
           const target = newChats.find((c) => c.id === messageId);
           if (target) {
-            target.output = `❌ **Error**: \`${error?.message || "Failed to connect to AI assistant"}\`\n\n*Please check your API key and connection settings.*`;
+            target.output = `**Error**: \`${error?.message || "Failed to connect to AI assistant"}\`\n\n*Please check your API key and connection settings.*`;
             target.modelUsed = "Error";
             target.isStreaming = false;
           }
@@ -1684,7 +1684,7 @@ export default function ProblemPageAiTab({
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">
-                      <Sparkles className="w-3.5 h-3.5 text-current opacity-80" />
+                      <Bot className="w-3.5 h-3.5 text-current opacity-80" />
                       <span className="font-semibold">Auto</span>
                       <span className="text-[10px] text-neutral-400 font-normal truncate">(Smart Prompt Routing)</span>
                     </div>
@@ -1909,7 +1909,7 @@ export default function ProblemPageAiTab({
           <div className="space-y-4 pt-1">
             <div className="p-4 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/[0.06] dark:border-white/[0.06] space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-900 dark:text-white">
-                <Sparkles className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-300" />
+                <Bot className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-300" />
                 <span>Pair Programmer</span>
               </div>
               <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
@@ -2373,7 +2373,7 @@ export default function ProblemPageAiTab({
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-white/15 transition-colors cursor-pointer text-white"
             title="Quote in prompt and ask AI"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            <Bot className="w-3.5 h-3.5 text-amber-400" />
             <span>Ask AI</span>
           </button>
           <span className="text-white/20">|</span>

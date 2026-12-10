@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ArrowRight, Linkedin } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 // X (formerly Twitter) official vector icon
 function XLogoSvg({ className = "w-3.5 h-3.5" }: { className?: string }) {
@@ -29,7 +29,7 @@ const TESTIMONIALS = [
     role: "Full-Stack Engineer & Creator",
     avatar: "A",
     bgColor: "bg-amber-600",
-    quote: "EasyCode reads our algorithmic intuition better than half the squad, it's quietly become the most productive engineer on the team.",
+    quote: "Qode reads our algorithmic intuition better than half the squad, it's quietly become the most productive engineer on the team.",
     linkedinUrl: "https://www.linkedin.com/in/avijit-hira-819a99258/",
     xUrl: "https://x.com"
   },
@@ -39,7 +39,7 @@ const TESTIMONIALS = [
     role: "Systems Administrator @ Stripe",
     avatar: "D",
     bgColor: "bg-emerald-600",
-    quote: "Pairing with EasyCode is like pairing with a senior staff engineer who has perfect memory and infinite patience for edge cases.",
+    quote: "Pairing with Qode is like pairing with a senior staff engineer who has perfect memory and infinite patience for edge cases.",
     linkedinUrl: "https://linkedin.com",
     xUrl: "https://x.com"
   },
@@ -49,7 +49,7 @@ const TESTIMONIALS = [
     role: "Incoming SDE @ Amazon",
     avatar: "R",
     bgColor: "bg-blue-600",
-    quote: "The combination of Monaco VS Code editor and AI Leet Bot helped me understand Dynamic Programming state transitions in hours. Cleared all 4 rounds at Amazon!",
+    quote: "The combination of Monaco VS Code editor and Qode AI Assistant helped me understand Dynamic Programming state transitions in hours. Cleared all 4 rounds at Amazon!",
     linkedinUrl: "https://linkedin.com",
     xUrl: "https://x.com"
   },
@@ -129,8 +129,8 @@ export default function TestimonialsCarousel() {
         <div className="relative w-full overflow-hidden py-4">
           
           {/* Left & Right Subtle Fade Gradients */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-28 bg-gradient-to-r from-white dark:from-[#181715] to-transparent z-10" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-28 bg-gradient-to-l from-white dark:from-[#181715] to-transparent z-10" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-28 bg-gradient-to-r from-[#F7F4ED] dark:from-[#181715] to-transparent z-10" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-28 bg-gradient-to-l from-[#F7F4ED] dark:from-[#181715] to-transparent z-10" />
 
           {/* Cards Track: Dynamically Centered based on currentIndex */}
           <div className="flex justify-center items-center">
@@ -163,10 +163,10 @@ export default function TestimonialsCarousel() {
                         scale: isCenter ? 1 : 0.94,
                       }}
                       transition={{ duration: 0.3, ease: "easeOut" }}
-                      className={`w-[300px] sm:w-[380px] md:w-[440px] shrink-0 p-6 sm:p-8 rounded-3xl transition-all duration-300 flex flex-col justify-between cursor-pointer select-none ${
+                      className={`w-full max-w-[340px] sm:max-w-[380px] md:w-[440px] shrink-0 p-6 sm:p-8 rounded-3xl transition-all duration-300 flex-col justify-between cursor-pointer select-none ${
                         isCenter
-                          ? "bg-white dark:bg-[#201E1C] border border-neutral-300/90 dark:border-neutral-700 shadow-xl ring-1 ring-black/[0.04] dark:ring-white/[0.06]"
-                          : "bg-[#F7F5F0] dark:bg-[#1E1C1A] border border-[#E8E4DB] dark:border-[#2F2C29] shadow-xs hover:opacity-75"
+                          ? "flex bg-white dark:bg-[#201E1C] border border-neutral-300/90 dark:border-neutral-700 shadow-xl ring-1 ring-black/[0.04] dark:ring-white/[0.06]"
+                          : "hidden md:flex bg-[#F7F5F0] dark:bg-[#1E1C1A] border border-[#E8E4DB] dark:border-[#2F2C29] shadow-xs hover:opacity-75"
                       }`}
                     >
                       {/* Quote Text */}

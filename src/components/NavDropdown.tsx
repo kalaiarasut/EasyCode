@@ -24,52 +24,60 @@ interface NavDropdownPropsType {
 export default function NavDropdown({ session, signOut, theme }: NavDropdownPropsType) {
 
     return (
-        <div className="flex items-center gap-4">
-            <Timer className={`resize-custom w-6 ${theme === "dark" ? 'text-neutral-300' : ''}`} />
-            <Bell className={`resize-custom w-6 ${theme === "dark" ? 'text-neutral-300' : ''}`} />
+        <div className="flex items-center gap-3">
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <div className="w-9 h-9 overflow-hidden rounded-full bg-amber-200 border-2 cursor-pointer">
-                        <img src={session?.user.avatar} alt="" className="w-full h-full object-cover" />
-                    </div>
+                    <button
+                        type="button"
+                        aria-label="Open user menu"
+                        className="w-8 h-8 overflow-hidden rounded-full bg-muted border border-border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <img src={session?.user.avatar || "/qode-logo.png"} alt={session?.user.username ? `${session.user.username} avatar` : "User avatar"} className="w-full h-full object-cover" />
+                    </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-[18rem]" align="center">
+                <DropdownMenuContent className="w-[18rem]" align="end">
                     <DropdownMenuLabel>
                         <Link href={`/dashboard/${session?.user._id}`}>
                             <div className="flex items-center gap-4 my-2">
-                                <div className="w-16 h-16 rounded-full overflow-hidden border">
-                                    <img src={session?.user.avatar} alt="" className="w-full h-full object-cover" />
+                                <div className="w-14 h-14 shrink-0 rounded-full overflow-hidden border border-border bg-muted">
+                                    <img src={session?.user.avatar || "/qode-logo.png"} alt={session?.user.username ? `${session.user.username} avatar` : "User avatar"} className="w-full h-full object-cover" />
                                 </div>
-                                <div className="w-[70%] relative">
-                                    <h2 className="text-2xl font-semibold truncate w-full">{session?.user.username}</h2>
-                                    {session?.user.userType === "admin" &&  <img src="/admin text dark.png" className={`w-16 mt-1 mb-2`} alt="" />
-                                    }
-
-                                    <p className="w-full text-sm leading-4 text-yellow-300">Access all features with our Premium subscription!</p>
+                                <div className="min-w-0 flex-1">
+                                    <h2 className="text-lg font-semibold truncate">{session?.user.username}</h2>
+                                    {session?.user.userType === "admin" && (
+                                        <span className="inline-block text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground mt-1">Admin</span>
+                                    )}
+                                    <p className="text-xs text-muted-foreground truncate mt-0.5">{session?.user.email || "Qode member"}</p>
                                 </div>
                             </div>
                         </Link>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
-                        <DropdownMenuItem className=' cursor-pointer'>
-                            <FlaskConical className='resize-custom w-5 mr-2' /> Try New Features
+                        <DropdownMenuItem className='cursor-pointer' asChild>
+                            <Link href="/workspace">
+                                <FlaskConical className='w-4 h-4 mr-2' /> AI Workspace
+                            </Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem className=' cursor-pointer'>
-                            <CreditCard className='resize-custom w-5 mr-2' /> Billing
+                        <DropdownMenuItem className='cursor-pointer' asChild>
+                            <Link href={`/profile/${session?.user._id}`}>
+                                <Settings className='w-4 h-4 mr-2' /> Settings
+                            </Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem className=' cursor-pointer'>
-                            <Settings className='resize-custom w-5 mr-2' /> Settings
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className=' cursor-pointer'>
-                            <Package className='resize-custom w-5 mr-2' /> Orders
+                        <DropdownMenuItem className='cursor-pointer' asChild>
+                            <Link href={`/all-submissions/${session?.user._id}`}>
+                                <Package className='w-4 h-4 mr-2' /> Submissions
+                            </Link>
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator />
-                    <div className='p-1 flex gap-4 items-center sm:text-base'><ModeToggle /> {theme && theme[0].toUpperCase() + theme?.slice(1)}</div>
+                    <div className='p-1 flex gap-3 items-center text-sm text-foreground'>
+                        <ModeToggle />
+                        <span>{theme ? theme[0].toUpperCase() + theme.slice(1) : "Theme"}</span>
+                    </div>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => signOut()} className='sm:text-base cursor-pointer'>
-                        <LogOut className='resize-custom w-5 mr-2' /> Sign out
+                    <DropdownMenuItem onClick={() => signOut()} className='text-sm cursor-pointer'>
+                        <LogOut className='w-4 h-4 mr-2' /> Sign out
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

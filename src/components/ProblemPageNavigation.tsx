@@ -1,6 +1,6 @@
 "use client";
 import React from 'react';
-import { BookText, BookOpen, FlaskConical, History, Maximize2, ChevronLeft, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { BookText, BookOpen, FlaskConical, History, Maximize2, ChevronLeft, SlidersHorizontal, Bot, X } from 'lucide-react';
 
 interface ProblemPageNavigationProps {
   currentTab: string;
@@ -43,20 +43,13 @@ export default function ProblemPageNavigation({
     { id: "solutions", label: "Solutions", icon: FlaskConical },
     { id: "submissions", label: "Submissions", icon: History },
     ...(isAskAiOpen || currentTab === "askAi"
-      ? [{ id: "askAi", label: "Ask AI", icon: Sparkles, isAi: true }]
+      ? [{ id: "askAi", label: "Ask AI", icon: Bot, isAi: true }]
       : []),
   ];
 
   return (
     <div
-      className="w-full flex items-center justify-between px-1.5 select-none shrink-0 group"
-      style={{
-        height: '36px',
-        backgroundColor: 'rgba(0,0,0,0.02)',
-        borderRadius: '8px 8px 0 0',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
-        fontSize: '14px',
-      }}
+      className="w-full h-9 flex items-center justify-between px-1.5 select-none shrink-0 group bg-muted/30 border-b border-border rounded-t-lg font-sans text-sm overflow-x-auto no-scrollbar"
     >
       {/* Left: Tab Buttons */}
       <div className="flex items-center">
@@ -68,67 +61,42 @@ export default function ProblemPageNavigation({
           return (
             <React.Fragment key={tab.id}>
               {idx > 0 && (
-                <span style={{ color: 'rgba(0,0,0,0.15)', fontSize: '14px', margin: '0 2px', userSelect: 'none' }}>|</span>
+                <span className="text-border text-sm mx-0.5 select-none">|</span>
               )}
               <div className="relative flex items-center">
                 <button
+                  type="button"
                   onClick={() => setCurrentTab(tab.id)}
-                  className={`relative flex items-center gap-1.5 cursor-pointer transition-all ${
+                  className={`relative flex items-center gap-1.5 cursor-pointer transition-all rounded-[5px] h-7 text-sm whitespace-nowrap hover:bg-accent/60 ${
+                    isAiTab ? 'pl-2 pr-1 py-1' : 'px-2 py-1'
+                  } ${
                     isAiTab && isAiActive
                       ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30'
                       : ''
                   }`}
-                  style={{
-                    padding: isAiTab ? '4px 4px 4px 8px' : '4px 8px',
-                    borderRadius: '5px',
-                    height: '28px',
-                    fontWeight: isActive ? 500 : 400,
-                    color: isActive
-                      ? 'rgb(26, 26, 26)'
-                      : isAiTab && isAiActive
-                      ? '#10b981'
-                      : 'rgba(0, 0, 0, 0.55)',
-                    fontSize: '14px',
-                    lineHeight: '21px',
-                    backgroundColor: isAiTab && isAiActive ? undefined : 'transparent',
-                    border: isAiTab && isAiActive ? undefined : 'none',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isActive && !(isAiTab && isAiActive)) (e.currentTarget.style.backgroundColor = 'rgba(0,0,0,0.04)');
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isActive && !(isAiTab && isAiActive)) e.currentTarget.style.backgroundColor = 'transparent';
-                  }}
                 >
                   <Icon
-                    style={{
-                      width: '14px',
-                      height: '14px',
-                      opacity: isActive || (isAiTab && isAiActive) ? 1 : 0.5,
-                      ...(isAiTab && isAiActive ? { animationDuration: '3s' } : {}),
-                    }}
-                    className={
+                    className={`w-3.5 h-3.5 ${
                       isAiTab && isAiActive
-                        ? 'text-emerald-500 dark:text-emerald-400 animate-spin'
+                        ? 'text-emerald-500 dark:text-emerald-400 animate-pulse'
                         : isActive
-                        ? 'text-neutral-900 dark:text-white'
-                        : 'text-neutral-500 dark:text-neutral-400'
-                    }
+                        ? 'text-foreground'
+                        : 'text-muted-foreground'
+                    }`}
                   />
                   <span className={
                     isAiTab && isAiActive
                       ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
                       : isActive
-                      ? 'text-neutral-950 dark:text-white font-medium'
-                      : 'text-neutral-600 dark:text-neutral-400'
+                      ? 'text-foreground font-medium'
+                      : 'text-muted-foreground'
                   }>
                     {tab.label}
                   </span>
 
-                  {/* Pulsing Emerald Dot Indicator when AI is active */}
+                  {/* Active indicator */}
                   {isAiTab && isAiActive && (
                     <span className="relative flex h-2 w-2 ml-0.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                     </span>
                   )}

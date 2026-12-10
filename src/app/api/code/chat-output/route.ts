@@ -448,7 +448,7 @@ export async function POST(req: NextRequest) {
             .join("\n\n")}\n--- END PREVIOUS CONVERSATION TURNS ---\n`
         : "";
 
-    const systemPrompt = `You are EasyCode AI, a world-class Principal AI Coding Assistant, Software Architect, and Technical Pair Programmer.
+    const systemPrompt = `You are Qode AI, a world-class Principal AI Coding Assistant, Software Architect, and Technical Pair Programmer.
 You can answer ANY question intelligently: competitive programming, system design, algorithm analysis, general software engineering, debugging, code refactoring, mathematics, documentation, or everyday conceptual inquiries.
 
 ${problemContext}${editorCodeContext}${fileContext}${webSearchContext}${memoriesContext}${dialogueHistoryContext}${skillsDirectives}${rulesDirectives}
@@ -469,7 +469,7 @@ CRITICAL LEETCODE / ONLINE JUDGE CODING GUIDELINES:
 4. Format mathematical expressions cleanly (e.g. O(N) time, O(1) space, array indices like prices[i], bounds like 0 <= i < n). Avoid raw unparsed LaTeX math markup like $...$.
 5. INTERACTIVE FLOWCHARTS & SYSTEM DIAGRAMS: When the user asks for a flowchart, logic diagram, state transition, sequence diagram, architecture overview, or algorithmic decision tree (or uses \`/flowchart\` / \`/diagram\` or \`@flowchart\`), ALWAYS generate a complete, valid Mermaid diagram wrapped in \`\`\`mermaid ... \`\`\` fenced code blocks. Use modern directional flowcharts (\`flowchart TD\` or \`flowchart LR\`). CRITICAL: ALWAYS enclose every node label in double quotes (e.g. A["Initialize pointers"] --> B{"low <= high"} --> C["mid = low + (high - low) / 2"]). Never place unquoted parentheses or mathematical operations directly inside node brackets.
 6. ENTERPRISE SVG VECTOR DIAGRAMS: When the user asks for an SVG, vector diagram, visual execution trace, pointer trace, array memory layout, or uses \`@svg\` / \`@canvas-design\`, ALWAYS generate a publication-grade, ultra-clean standalone SVG enclosed in a single \`\`\`xml\\n<svg ...>\\n...\\n</svg>\\n\`\`\` fenced code block:
-   - THEME & PALETTE (Strictly match EasyCode Obsidian / Warm Cream design system):
+   - THEME & PALETTE (Strictly match Qode Obsidian / Warm Cream design system):
      * Canvas Background: \`#1C1B19\` (Obsidian Charcoal) with \`rx="16"\`. STRICTLY NEVER use generic navy blues like \`#0f172a\` or neon clashing colors unless explicitly asked.
      * Card / Node Containers: \`#242321\` fill, \`#383532\` stroke with \`stroke-width="1.2"\` and \`rx="8"\`.
      * Text: \`#EDEDEB\` for titles and primary data values; \`#8C877D\` for indices, variable names, and secondary labels.

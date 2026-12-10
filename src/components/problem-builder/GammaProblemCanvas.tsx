@@ -3,10 +3,10 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, Transition } from "framer-motion";
 import {
-  Sparkles,
+  Loader2,
   Check,
   Tag,
-  Zap,
+  Clock,
 } from "lucide-react";
 import { GeneratedProblem, GenerationSectionKey } from "@/types/generatedProblem";
 import { useGammaOrchestrator } from "./useGammaOrchestrator";
@@ -24,7 +24,7 @@ interface GammaProblemCanvasProps {
   className?: string;
 }
 
-// Clean LaTeX and mathematical markup into clean LeetCode styled plain text
+// Clean LaTeX and mathematical markup into clean Qode styled plain text
 function cleanLatexMath(raw: string): string {
   if (!raw) return "";
   let cleaned = raw
@@ -144,7 +144,7 @@ function OceanicActiveSection({
             transition={{ duration: 1.4, repeat: Infinity }}
             className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"
           />
-          <Sparkles className="w-3 h-3 text-emerald-500" />
+          <Loader2 className="w-3 h-3 text-emerald-500 animate-spin" />
           <span>Agent Synthesizing: {stageLabel}</span>
         </motion.div>
       )}
@@ -186,7 +186,7 @@ export default function GammaProblemCanvas({
     skipAnimation,
   });
 
-  // LeetCode exact colors for difficulty matching ProblemPageDescription.tsx
+  // Qode difficulty palette matching ProblemPageDescription.tsx
   const levelColorMap: Record<string, string> = {
     Easy: "rgb(0, 184, 163)",     // Teal #00b8a3
     Medium: "rgb(255, 184, 0)",   // Amber #ffb800
@@ -195,29 +195,24 @@ export default function GammaProblemCanvas({
 
   const levelColor = problem?.level ? levelColorMap[problem.level] || levelColorMap["Medium"] : levelColorMap["Medium"];
 
-  // Exact LeetCode CSS styles matching ProblemPageDescription.tsx
+  // Semantic theme-aware code & typography styles matching ProblemPageDescription.tsx
   const codeStyle: React.CSSProperties = {
-    fontFamily: 'Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+    fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     fontSize: '12.5px',
     lineHeight: '16px',
     letterSpacing: '0.025em',
-    color: 'rgba(38, 38, 38, 0.75)',
-    backgroundColor: 'rgba(0, 10, 32, 0.03)',
     borderRadius: '5px',
     padding: '2px 4px',
-    border: '0.8px solid rgba(0, 0, 0, 0.05)',
     display: 'inline',
     fontFeatureSettings: '"tnum"',
   };
 
   const preStyle: React.CSSProperties = {
-    fontFamily: 'Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+    fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     fontSize: '14px',
     lineHeight: '22px',
     letterSpacing: '0.015em',
-    color: 'rgb(38, 38, 38)',
     backgroundColor: 'transparent',
-    borderLeft: '1.6px solid rgba(0, 0, 0, 0.08)',
     padding: '0 0 0 16px',
     margin: '4px 0 20px 0',
     borderRadius: '0',
@@ -226,19 +221,16 @@ export default function GammaProblemCanvas({
   };
 
   const pStyle: React.CSSProperties = {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
     fontSize: '14px',
     fontWeight: 400,
     lineHeight: '21px',
-    color: 'rgb(38, 38, 38)',
     margin: '0 0 16px 0',
     padding: 0,
   };
 
   const strongInPreStyle: React.CSSProperties = {
-    fontFamily: 'Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+    fontFamily: 'var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
     fontWeight: 700,
-    color: 'rgb(38, 38, 38)',
     letterSpacing: '0.015em',
   };
 
@@ -279,7 +271,7 @@ export default function GammaProblemCanvas({
   if (!problem) {
     return (
       <div className="w-full min-h-[400px] flex flex-col items-center justify-center p-8 text-center space-y-4">
-        <Sparkles className="w-8 h-8 animate-spin text-emerald-500 opacity-80" />
+        <Loader2 className="w-8 h-8 animate-spin text-emerald-500 opacity-80" />
         <div className="space-y-1">
           <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
             Synthesizing Problem Specification...
@@ -313,7 +305,7 @@ export default function GammaProblemCanvas({
   };
 
   return (
-    <div className={`w-full flex flex-col bg-white dark:bg-[#1a1a1a] text-neutral-900 dark:text-neutral-100 ${className}`}>
+    <div className={`w-full flex flex-col bg-background text-foreground ${className}`}>
       {/* HUD Bar: visible only during active 1st-problem animation or when user clicks the Tools button */}
       {(!isCompleted || showHud) && (
         <GammaProblemHUD
@@ -372,10 +364,9 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
       {/* VIEW 3: LIVE THEME-MATCHED VISUAL CANVAS (WITH OCEANIC SHIMMER & ACCENTS) */}
       {currentViewMode === "visual" && (
         <div
-          className="w-full flex flex-col select-text"
+          className="w-full flex flex-col select-text font-sans"
           style={{
             padding: '16px 20px',
-            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
             fontSize: '14px',
             lineHeight: '21px',
           }}
@@ -401,9 +392,8 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
                       lineHeight: '32px',
                       margin: 0,
                       padding: 0,
-                      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
                     }}
-                    className="text-[#1a1a1a] dark:text-[#f0f0f0] flex items-center"
+                    className="text-foreground font-sans flex items-center"
                   >
                     <span>{typewriterTitle || problem.title}</span>
                     {!isCompleted && activeStageKey === "title" && (
@@ -433,10 +423,9 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
                     <span
                       style={{
                         fontSize: '12px',
-                        fontWeight: 400,
+                        fontWeight: 500,
                         lineHeight: '16px',
                         color: levelColor,
-                        backgroundColor: 'rgba(0, 0, 0, 0.06)',
                         borderRadius: '9999px',
                         padding: '4px 8px',
                         height: '24px',
@@ -444,7 +433,7 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
                         alignItems: 'center',
                         gap: '4px',
                       }}
-                      className="dark:bg-white/[0.08]"
+                      className="bg-black/[0.06] dark:bg-white/[0.08]"
                     >
                       {problem.level || "Medium"}
                     </span>
@@ -461,8 +450,6 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
                         transition={{ delay: idx * 0.04, ...sectionSpring }}
                         style={{
                           fontSize: '12px',
-                          color: 'rgba(0, 0, 0, 0.55)',
-                          backgroundColor: 'rgba(0, 0, 0, 0.06)',
                           borderRadius: '9999px',
                           padding: '4px 8px',
                           height: '24px',
@@ -470,7 +457,7 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
                           alignItems: 'center',
                           gap: '4px',
                         }}
-                        className="dark:bg-white/[0.08] dark:text-[#a0a0a0]"
+                        className="bg-black/[0.06] text-neutral-600 dark:bg-white/[0.08] dark:text-[#a0a0a0]"
                       >
                         <Tag style={{ width: '12px', height: '12px' }} />
                         <span>{t}</span>
@@ -490,10 +477,10 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
                           display: 'flex',
                           alignItems: 'center',
                           gap: '4px',
-                          fontFamily: 'Menlo, monospace',
                         }}
+                        className="font-mono"
                       >
-                        <Zap style={{ width: '12px', height: '12px' }} />
+                        <Clock style={{ width: '12px', height: '12px' }} />
                         <span>{problem.expectedComplexity.time}</span>
                       </span>
                     )}
@@ -553,20 +540,20 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: idx * 0.08, ...sectionSpring }}
                   >
-                    <p style={{ ...pStyle, margin: '0 0 2px 0' }} className="dark:text-[#d1d1d1]">
-                      <strong style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif', fontWeight: 700, fontSize: '14px' }} className="text-[#262626] dark:text-[#f0f0f0]">
+                    <p style={{ ...pStyle, margin: '0 0 2px 0' }} className="text-foreground/90 dark:text-[#d1d1d1]">
+                      <strong style={{ fontWeight: 700, fontSize: '14px' }} className="text-foreground">
                         Example {idx + 1}:
                       </strong>
                     </p>
                     <pre
                       style={{ ...preStyle, margin: idx === problem.examples.length - 1 ? '4px 0 28px 0' : '4px 0 20px 0' }}
-                      className="dark:text-[#dcdcdc] dark:border-white/[0.12]"
+                      className="text-foreground/90 dark:text-[#dcdcdc] border-l-2 border-border"
                     >
-                      <strong style={strongInPreStyle} className="dark:text-[#f0f0f0]">Input:</strong> {cleanLatexMath(example.input)}{'\n'}
-                      <strong style={strongInPreStyle} className="dark:text-[#f0f0f0]">Output:</strong> {cleanLatexMath(example.output)}
+                      <strong style={strongInPreStyle} className="text-foreground">Input:</strong> {cleanLatexMath(example.input)}{'\n'}
+                      <strong style={strongInPreStyle} className="text-foreground">Output:</strong> {cleanLatexMath(example.output)}
                       {example.explanation && (
                         <>
-                          {'\n'}<strong style={strongInPreStyle} className="dark:text-[#f0f0f0]">Explanation:</strong> {cleanLatexMath(example.explanation)}
+                          {'\n'}<strong style={strongInPreStyle} className="text-foreground">Explanation:</strong> {cleanLatexMath(example.explanation)}
                         </>
                       )}
                     </pre>
@@ -594,14 +581,14 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
                 transition={sectionSpring}
               >
                 <p style={{ ...pStyle, margin: '0 0 12px 0' }}>
-                  <strong style={{ fontWeight: 700 }} className="text-[#262626] dark:text-[#f0f0f0]">
+                  <strong style={{ fontWeight: 700 }} className="text-foreground">
                     Constraints:
                   </strong>
                 </p>
                 <ul style={{ margin: '0 0 32px 0', padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {problem.constraints.map((constraint, idx) => (
-                    <li key={idx} style={{ ...pStyle, listStyle: 'disc', marginLeft: '18px', margin: '0' }} className="dark:text-[#d1d1d1]">
-                      <code style={codeStyle} className="dark:bg-white/[0.08] dark:text-[#e0e0e0] dark:border-white/[0.08]">
+                    <li key={idx} style={{ ...pStyle, listStyle: 'disc', marginLeft: '18px', margin: '0' }} className="text-foreground/90 dark:text-[#d1d1d1]">
+                      <code style={codeStyle} className="bg-muted text-foreground border border-border">
                         {cleanLatexMath(constraint).replace(/`/g, "")}
                       </code>
                     </li>
@@ -624,8 +611,8 @@ ${problem.examples.map((ex, i) => `### Example ${i + 1}\n**Input:** \`${ex.input
               className="mb-4"
             >
               <div className="mb-8">
-                <p style={{ ...pStyle, margin: '0 0 4px 0' }} className="dark:text-[#d1d1d1]">
-                  <strong style={{ fontWeight: 700 }} className="text-[#262626] dark:text-[#f0f0f0]">Follow-up:&nbsp;</strong>
+                <p style={{ ...pStyle, margin: '0 0 4px 0' }} className="text-foreground/90 dark:text-[#d1d1d1]">
+                  <strong style={{ fontWeight: 700 }} className="text-foreground">Follow-up:&nbsp;</strong>
                 </p>
                 {renderFormattedParagraph(problem.followUp.prompt, 0)}
               </div>

@@ -6,7 +6,7 @@ import {
   Pause,
   RotateCcw,
   FastForward,
-  Sparkles,
+  Loader2,
   Check,
   Copy,
   Download,
@@ -106,7 +106,7 @@ ${problem.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}
         {/* Left: Live Stage Status */}
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-medium">
-            <Sparkles className={`w-3.5 h-3.5 ${!isCompleted ? "animate-spin text-emerald-500" : ""}`} />
+            <Loader2 className={`w-3.5 h-3.5 ${!isCompleted ? "animate-spin text-emerald-500" : ""}`} />
             <span className="font-mono text-[11px]">
               {isCompleted ? "Problem Built" : `Live Building (${progressPercent}%)`}
             </span>
@@ -120,7 +120,7 @@ ${problem.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}
         </div>
 
         {/* Right: Controls (Speed, View Switcher, Play/Pause, Solve) */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           
           {/* Speed Pills */}
           {!isCompleted && (
@@ -179,7 +179,7 @@ ${problem.hints.map((h, i) => `${i + 1}. ${h}`).join("\n")}
                   ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-2xs font-semibold"
                   : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
               }`}
-              title="Visual LeetCode UI View"
+              title="Visual Qode UI View"
             >
               <Layers className="w-3 h-3 inline mr-1 opacity-70" />
               Visual

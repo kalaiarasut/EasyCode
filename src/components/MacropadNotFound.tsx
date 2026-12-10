@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import { PlugZap } from "lucide-react";
 
 interface KeyProps {
   label: string;
@@ -392,7 +393,7 @@ export default function MacropadNotFound() {
   return (
     <div
       ref={containerRef}
-      className="relative w-full min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center bg-[#F9F9FB] dark:bg-[#0B0B0E] px-4 py-8 overflow-hidden select-none"
+      className="relative w-full min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center bg-background px-4 py-8 overflow-hidden select-none"
     >
       {/* ------------------------------------------------------------- */}
       {/* 1. FULL-WIDTH SYNCHRONIZED SVG (CABLE + PLUG PHYSICALLY TIED) */}
@@ -610,7 +611,10 @@ export default function MacropadNotFound() {
             showPowerNotice ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1"
           }`}
         >
-          ⚡ Unplugged — click or drag cable to reconnect power!
+          <span className="inline-flex items-center gap-1.5">
+            <PlugZap className="w-3.5 h-3.5" />
+            <span>Unplugged — click or drag cable to reconnect power</span>
+          </span>
         </div>
       </div>
 
@@ -618,17 +622,17 @@ export default function MacropadNotFound() {
       {/* 3. HEADINGS & ACTION BUTTON (EXACT MATCH TO REFERENCE)        */}
       {/* ------------------------------------------------------------- */}
       <div className="relative z-10 flex flex-col items-center text-center max-w-2xl px-4 mt-2">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#111827] dark:text-[#F3F4F6] mb-3 sm:mb-4">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-3 sm:mb-4">
           Page Not Found
         </h1>
 
-        <p className="text-sm sm:text-base md:text-lg text-[#6B7280] dark:text-[#9CA3AF] font-normal leading-relaxed mb-7 sm:mb-9 max-w-xl">
+        <p className="text-sm sm:text-base md:text-lg text-muted-foreground font-normal leading-relaxed mb-7 sm:mb-9 max-w-xl">
           It seems the page you&apos;re looking for doesn&apos;t exist. Let&apos;s get you back on track.
         </p>
 
         <Link
           href="/"
-          className="inline-flex items-center justify-center px-8 sm:px-9 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#0A0A0C] hover:bg-[#232326] active:scale-95 transition-all duration-150 shadow-md shadow-black/20 hover:shadow-lg dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+          className="inline-flex items-center justify-center px-8 sm:px-9 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 active:scale-95 transition-all duration-150 shadow-md"
         >
           Back to Homepage
         </Link>

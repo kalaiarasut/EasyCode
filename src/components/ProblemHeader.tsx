@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { signOut, useSession } from 'next-auth/react';
-import { Loader2 } from 'lucide-react';
+import { Bot, Loader2, Moon, Sun } from 'lucide-react';
 import { GeneratedProblem } from '@/types/generatedProblem';
 import {
   DropdownMenu,
@@ -16,7 +16,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import ProblemPageLayoutsModal, { WorkspaceLayoutType } from './ProblemPageLayoutsModal';
 
-/* ─── Exact LeetCode FontAwesome / custom SVG icons extracted via DevTools ─── */
+/* ─── Custom UI Icons ─── */
 
 const IconIndent = () => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="1em" height="1em" fill="currentColor" className="h-[1em] w-[0.875em]">
@@ -137,7 +137,7 @@ export default function ProblemHeader({
   onSelectLayout,
 }: ProblemHeaderProps) {
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const { data: session } = useSession();
 
   // Timer state
@@ -218,7 +218,7 @@ export default function ProblemHeader({
     }
   };
 
-  /* ─── LeetCode-style icon button helper ─── */
+  /* ─── Icon button helper ─── */
   const NavIconBtn = ({ children, onClick, disabled, title, className = '' }: {
     children: React.ReactNode;
     onClick?: () => void;
@@ -229,10 +229,12 @@ export default function ProblemHeader({
     <Tooltip>
       <TooltipTrigger asChild>
         <button
+          type="button"
           onClick={onClick}
           disabled={disabled}
           title={title}
-          className={`relative flex items-center justify-center p-[9px] rounded-none cursor-pointer text-[rgb(119,119,119)] dark:text-[rgb(153,153,153)] hover:text-[rgb(26,26,26)] dark:hover:text-white disabled:opacity-30 disabled:cursor-default transition-colors ${className}`}
+          aria-label={title}
+          className={`relative flex items-center justify-center p-[9px] rounded-none cursor-pointer text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-default transition-colors ${className}`}
           style={{ height: '32px' }}
         >
           {children}
@@ -244,21 +246,13 @@ export default function ProblemHeader({
 
   return (
     <header
-      className="relative flex h-[48px] w-full shrink-0 items-center justify-between gap-2 px-2.5 z-50 bg-[#f0f0f0] dark:bg-[#1a1a1a]"
-      style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif', fontSize: '14px' }}
+      className="relative flex h-[48px] w-full shrink-0 items-center justify-between gap-2 px-2.5 z-50 bg-muted/40 dark:bg-[#1a1a1a] border-b border-border font-sans text-sm"
     >
       {/* ═══ Left section: Logo + Problem List + Prev/Next/Shuffle ═══ */}
-      <div className="flex min-w-[240px] flex-1 items-center overflow-hidden">
+      <div className="flex min-w-0 flex-1 items-center overflow-hidden">
         {/* Logo */}
-        <Link href="/" className="mr-2 self-center">
-          <div className="mb-0.5 pl-1">
-            <div className="hidden h-5 dark:flex">
-              <img src="/navLogo dark.png" className="h-full" alt="Logo" />
-            </div>
-            <div className="flex h-5 dark:hidden">
-              <img src="/navLogo light.png" className="h-full" alt="Logo" />
-            </div>
-          </div>
+        <Link href="/" className="mr-2 self-center shrink-0 flex items-center gap-1.5 pl-1">
+          <img src="/qode-logo.png" className="h-5 w-5 object-contain" alt="Qode" />
         </Link>
 
         {/* Problem List Sidebar Toggle Button */}
@@ -295,7 +289,7 @@ export default function ProblemHeader({
         )}
 
         {/* Prev / Next / Shuffle */}
-        <div className="flex items-center ml-2 text-neutral-600 dark:text-neutral-300">
+        <div className="hidden sm:flex items-center ml-2 text-muted-foreground">
           <NavIconBtn onClick={handlePrevProblem} disabled={!hasPrev} title="Prev Question">
             <IconChevronLeft />
           </NavIconBtn>
@@ -384,7 +378,7 @@ export default function ProblemHeader({
           </Tooltip>
         </div>
 
-        {/* 5. AI Sparkle Square */}
+        {/* 5. AI Assistant Square */}
         <div className={`relative flex h-8 w-8 items-center justify-center rounded-md overflow-hidden transition-all ${
           isAiActive
             ? 'bg-emerald-500/15 border border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
@@ -393,12 +387,14 @@ export default function ProblemHeader({
           <Tooltip>
             <TooltipTrigger asChild>
               <button
+                type="button"
+                aria-label="Ask AI"
                 onClick={onOpenAi}
-                className="w-full h-full flex items-center justify-center hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors cursor-pointer relative"
+                className="w-full h-full flex items-center justify-center text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors cursor-pointer relative"
                 title="Ask AI"
               >
                 <div className={isAiActive ? "animate-pulse" : ""}>
-                  <IconSparkleGradient />
+                  <Bot className="w-4 h-4" />
                 </div>
                 {isAiActive && (
                   <span className="absolute top-1 right-1 flex h-2 w-2">
@@ -433,15 +429,17 @@ export default function ProblemHeader({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
-              className="relative flex items-center justify-center p-[9px] rounded-none cursor-pointer text-[rgb(119,119,119)] dark:text-[rgb(153,153,153)] hover:text-[rgb(26,26,26)] dark:hover:text-white transition-colors"
+              type="button"
+              aria-label="Settings"
+              className="relative flex items-center justify-center p-[9px] rounded-none cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
               style={{ height: '32px' }}
             >
               <IconGear />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-              {theme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode'}
+            <DropdownMenuItem onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')} className="flex items-center gap-2 cursor-pointer">
+              {resolvedTheme === 'dark' ? <><Sun className="w-4 h-4" /> Light Mode</> : <><Moon className="w-4 h-4" /> Dark Mode</>}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -450,15 +448,17 @@ export default function ProblemHeader({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
-              className="relative flex items-center justify-center p-[9px] rounded-none cursor-pointer text-[rgb(119,119,119)] dark:text-[rgb(153,153,153)] hover:text-[rgb(26,26,26)] dark:hover:text-white transition-colors"
+              type="button"
+              aria-label="Stopwatch timer"
+              className="relative hidden sm:flex items-center justify-center p-[9px] rounded-none cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
               style={{ height: '32px' }}
             >
               <IconStopwatch />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="p-3 min-w-[180px]">
-            <div className="flex items-center justify-center gap-3 font-mono text-sm text-neutral-700 dark:text-neutral-300">
-              <button onClick={() => setIsTimerRunning(!isTimerRunning)} className="p-1 hover:text-neutral-900 dark:hover:text-white cursor-pointer rounded hover:bg-neutral-100 dark:hover:bg-neutral-800">
+            <div className="flex items-center justify-center gap-3 font-mono text-sm text-foreground">
+              <button type="button" aria-label={isTimerRunning ? "Pause timer" : "Start timer"} onClick={() => setIsTimerRunning(!isTimerRunning)} className="p-1 hover:text-foreground cursor-pointer rounded hover:bg-accent">
                 {isTimerRunning ? (
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512" width="0.625em" height="1em" fill="currentColor"><path d="M48 64C21.5 64 0 85.5 0 112V400c0 26.5 21.5 48 48 48h32c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H48zm192 0c-26.5 0-48 21.5-48 48V400c0 26.5 21.5 48 48 48h32c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H240z"/></svg>
                 ) : (
@@ -466,7 +466,7 @@ export default function ProblemHeader({
                 )}
               </button>
               <span className="tabular-nums text-base">{formatTimer(seconds)}</span>
-              <button onClick={handleResetTimer} className="p-1 hover:text-neutral-900 dark:hover:text-white cursor-pointer rounded hover:bg-neutral-100 dark:hover:bg-neutral-800">
+              <button type="button" aria-label="Reset timer" onClick={handleResetTimer} className="p-1 hover:text-foreground cursor-pointer rounded hover:bg-accent">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1em" height="1em" fill="currentColor"><path d="M496 200c0 13.3-10.7 24-24 24h0H360 328c-13.3 0-24-10.7-24-24s10.7-24 24-24h32 54.1l-52.1-52.1C333.8 95.8 295.7 80 256 80c-72.7 0-135.2 44.1-162 107.1c-5.2 12.2-19.3 17.9-31.5 12.7s-17.9-19.3-12.7-31.5C83.9 88.2 163.4 32 256 32c52.5 0 102.8 20.8 139.9 57.9L448 142.1V88l0-.4V56c0-13.3 10.7-24 24-24s24 10.7 24 24V200zM40 288H152c13.3 0 24 10.7 24 24s-10.7 24-24 24H97.9l52.1 52.1C178.2 416.2 216.3 432 256 432c72.6 0 135-43.9 161.9-106.8c5.2-12.2 19.3-17.8 31.5-12.6s17.8 19.3 12.6 31.5C427.8 424 348.5 480 256 480c-52.5 0-102.8-20.8-139.9-57.9L64 369.9V424c0 13.3-10.7 24-24 24s-24-10.7-24-24V312c0-13.3 10.7-24 24-24z"/></svg>
               </button>
             </div>

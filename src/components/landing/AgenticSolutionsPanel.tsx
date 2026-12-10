@@ -7,7 +7,6 @@ import {
   BookOpen,
   FlaskConical,
   History,
-  Sparkles,
   CheckCircle2,
   Code2,
   Terminal,
@@ -15,7 +14,6 @@ import {
   Copy,
   Check,
   ChevronDown,
-  Zap,
   Maximize2,
   Bookmark,
   Braces,
@@ -39,13 +37,11 @@ import {
   Eye,
   Edit3,
   Trash2,
-  Lightbulb,
   Bug,
   Info,
   Paperclip,
   ImageIcon,
   Mic,
-  Brain,
   Layers,
   Film,
   Network,
@@ -59,7 +55,9 @@ import {
   Quote,
   Code,
   Search,
-  Cpu
+  Cpu,
+  Bot,
+  Gauge
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -189,7 +187,7 @@ const FEATURE_CARDS = [
   {
     title: "Explain Intuition",
     description: "Understand the core pattern, mathematical invariant, and state logic.",
-    icon: Lightbulb,
+    icon: BookOpen,
     prompt: "Explain the optimal algorithmic approach and intuition for Two Sum without giving the full code."
   },
   {
@@ -657,7 +655,7 @@ export default function AgenticSolutionsPanel() {
         </h2>
 
         <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-xl mx-auto leading-relaxed">
-          The exact interface used by thousands of engineers for LeetCode practice and technical interview prep.
+          The exact interface used by thousands of engineers for algorithmic practice and technical interview prep.
         </p>
       </div>
 
@@ -693,20 +691,14 @@ export default function AgenticSolutionsPanel() {
           )}
         </AnimatePresence>
 
-        {/* 1. REAL GLOBAL PROBLEM PAGE HEADER (Exact ProblemHeader.tsx) */}
+        {/* 1. REAL GLOBAL PROBLEM PAGE HEADER */}
         <div
-          className="relative flex h-[48px] w-full shrink-0 items-center justify-between gap-2 px-2.5 select-none border-b border-neutral-200 dark:border-neutral-800 bg-[#f0f0f0] dark:bg-[#1a1a1a]"
-          style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif', fontSize: '14px' }}
+          className="relative flex h-[48px] w-full shrink-0 items-center justify-between gap-2 px-2.5 select-none border-b border-neutral-200 dark:border-neutral-800 bg-[#f0f0f0] dark:bg-[#1a1a1a] font-sans text-sm"
         >
           {/* Left: Logo + Problem List + Prev/Next/Shuffle */}
-          <div className="flex min-w-[180px] flex-1 items-center overflow-hidden">
-            <div className="mr-2 self-center pl-1">
-              <div className="hidden h-5 dark:flex">
-                <img src="/navLogo dark.png" className="h-full" alt="Logo" />
-              </div>
-              <div className="flex h-5 dark:hidden">
-                <img src="/navLogo light.png" className="h-full" alt="Logo" />
-              </div>
+          <div className="flex min-w-0 flex-1 items-center overflow-hidden">
+            <div className="mr-2 self-center pl-1 flex items-center gap-1.5 shrink-0">
+              <img src="/qode-logo.png" className="h-5 w-5 object-contain" alt="Qode" />
             </div>
 
             <button
@@ -793,7 +785,7 @@ export default function AgenticSolutionsPanel() {
                 onClick={handleRunCode}
                 className="flex items-center gap-1.5 px-3 h-full font-medium text-[rgb(1,179,40)] dark:text-[rgb(43,212,82)] hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors cursor-pointer whitespace-nowrap text-sm"
               >
-                <Zap className="w-3.5 h-3.5" />
+                <Check className="w-3.5 h-3.5" />
                 <span>Submit</span>
               </button>
             </div>
@@ -824,9 +816,9 @@ export default function AgenticSolutionsPanel() {
               <button
                 onClick={handleNavbarAskAi}
                 className="w-full h-full flex items-center justify-center hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
-                title="Ask EasyCode AI Copilot"
+                title="Ask Qode AI Assistant"
               >
-                <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <Bot className="w-4 h-4 text-purple-600 dark:text-purple-400" />
               </button>
             </div>
           </div>
@@ -878,10 +870,7 @@ export default function AgenticSolutionsPanel() {
               initial={{ opacity: 0, scale: 0.95, y: -10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -10 }}
-              className="absolute top-14 right-14 z-50 w-[330px] p-4 rounded-2xl shadow-2xl bg-white dark:bg-[#1e1e1e] border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 select-none"
-              style={{
-                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
-              }}
+              className="absolute top-14 right-4 sm:right-14 z-50 w-[300px] sm:w-[330px] p-4 rounded-2xl shadow-2xl bg-white dark:bg-[#1e1e1e] border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 select-none font-sans"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-1.5">
@@ -892,7 +881,7 @@ export default function AgenticSolutionsPanel() {
                   onClick={() => toast.info("Customize your workspace layouts according to your coding workflow.")}
                   className="flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer"
                 >
-                  <Lightbulb className="w-3.5 h-3.5" />
+                  <Info className="w-3.5 h-3.5" />
                   <span>Hints</span>
                 </button>
               </div>
@@ -1006,7 +995,7 @@ export default function AgenticSolutionsPanel() {
                     : 'bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200'
                 }`}
               >
-                <span className="text-sm">🧘</span>
+                <Maximize2 className="w-3.5 h-3.5" />
                 <span>Focus Mode</span>
               </button>
             </motion.div>
@@ -1087,7 +1076,7 @@ export default function AgenticSolutionsPanel() {
         </AnimatePresence>
 
         {/* 5. REAL WORKSPACE: EXACT REPLICA OF THE REAL PROBLEM PAGE */}
-        <div className={`p-2.5 grid gap-2.5 h-[650px] ${
+        <div className={`p-2.5 grid gap-2.5 min-h-[650px] lg:h-[650px] ${
           currentLayout === 'focus'
             ? 'grid-cols-1'
             : currentLayout === 'leet' || currentLayout === 'note-taking' || currentLayout === 'debug'
@@ -1180,7 +1169,7 @@ export default function AgenticSolutionsPanel() {
                               : "text-neutral-500 hover:text-purple-600 dark:hover:text-purple-400"
                           }`}
                         >
-                          <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                          <Bot className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                           <span>Ask AI</span>
                         </button>
                         <button
@@ -1341,7 +1330,7 @@ export default function AgenticSolutionsPanel() {
                     <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors cursor-pointer space-y-1.5">
                       <div className="flex items-center justify-between font-semibold text-neutral-900 dark:text-white">
                         <span>Python3 One-Pass Hash Map with 99.8% Speed</span>
-                        <span className="text-emerald-600 font-mono">5.2K ⭐</span>
+                        <span className="text-emerald-600 font-mono">5.2K votes</span>
                       </div>
                       <p className="text-[11px] text-neutral-500 line-clamp-2">
                         Single dictionary lookup strategy with detailed intuition, edge cases, and visual diagrams.
@@ -1351,7 +1340,7 @@ export default function AgenticSolutionsPanel() {
                     <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors cursor-pointer space-y-1.5">
                       <div className="flex items-center justify-between font-semibold text-neutral-900 dark:text-white">
                         <span>C++ Clean unordered_map Single Loop</span>
-                        <span className="text-emerald-600 font-mono">3.8K ⭐</span>
+                        <span className="text-emerald-600 font-mono">3.8K votes</span>
                       </div>
                       <p className="text-[11px] text-neutral-500 line-clamp-2">
                         Zero unnecessary memory overhead using std::unordered_map with pre-reserved buckets.
@@ -1397,7 +1386,7 @@ export default function AgenticSolutionsPanel() {
                         onClick={() => { setAiModelDropdownOpen(!aiModelDropdownOpen); setAiModelSearch(""); }}
                         className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-white dark:bg-[#201f1d] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-xs font-medium text-neutral-800 dark:text-neutral-200 transition-all cursor-pointer shadow-2xs"
                       >
-                        <Brain className="w-3.5 h-3.5 text-amber-500" />
+                        <Cpu className="w-3.5 h-3.5 text-amber-500" />
                         <span className="truncate max-w-[140px]">{aiSelectedModel}</span>
                         <ChevronDown className="w-3 h-3 opacity-60 ml-0.5" />
                       </button>
@@ -1420,12 +1409,12 @@ export default function AgenticSolutionsPanel() {
 
                           <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
                             {([
-                              { name: "Claude Opus 5", provider: "Anthropic", desc: "Top-Tier Agentic Reasoning & Code", icon: Sparkles },
+                              { name: "Claude Opus 5", provider: "Anthropic", desc: "Top-Tier Agentic Reasoning & Code", icon: Terminal },
                               { name: "GPT-5.6 Sol", provider: "OpenAI", desc: "Flagship Maximum Reasoning", icon: Cpu },
-                              { name: "GPT-5.6 Terra", provider: "OpenAI", desc: "Balanced Everyday Intelligence", icon: Brain },
-                              { name: "GPT-5.6 Luna", provider: "OpenAI", desc: "High-Speed Cost-Effective", icon: Zap },
-                              { name: "Gemini 3.7 Flash", provider: "Google", desc: "Ultra Fast 1M Context Workhorse", icon: Zap },
-                              { name: "DeepSeek R2", provider: "DeepSeek", desc: "800B MoE Open Reasoning Chain", icon: Brain },
+                              { name: "GPT-5.6 Terra", provider: "OpenAI", desc: "Balanced Everyday Intelligence", icon: Code2 },
+                              { name: "GPT-5.6 Luna", provider: "OpenAI", desc: "High-Speed Cost-Effective", icon: Gauge },
+                              { name: "Gemini 3.7 Flash", provider: "Google", desc: "Ultra Fast 1M Context Workhorse", icon: Gauge },
+                              { name: "DeepSeek R2", provider: "DeepSeek", desc: "800B MoE Open Reasoning Chain", icon: Code2 },
                               { name: "Claude Sonnet 5", provider: "Anthropic", desc: "Fast Hybrid Coding & Analysis", icon: Code2 },
                               { name: "o3-pro", provider: "OpenAI", desc: "Extended Math & Code Reasoning", icon: Code2 },
                             ] as const).filter((m) => {
@@ -1687,7 +1676,7 @@ export default function AgenticSolutionsPanel() {
                       </div>
 
                       <div className="text-[11px] text-neutral-400 flex items-center gap-1">
-                        <Zap className="w-3 h-3 text-amber-500" />
+                        <Gauge className="w-3 h-3 text-amber-500" />
                         <span>Auto</span>
                       </div>
                     </div>
@@ -2023,8 +2012,8 @@ export default function AgenticSolutionsPanel() {
                 <div className="flex items-center gap-1.5 font-medium text-neutral-900 dark:text-white">
                   {currentLayout === 'leet' && (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 text-purple-500" />
-                      <span>Leet AI</span>
+                      <Bot className="w-3.5 h-3.5 text-purple-500" />
+                      <span>Qode AI</span>
                     </>
                   )}
                   {currentLayout === 'note-taking' && (

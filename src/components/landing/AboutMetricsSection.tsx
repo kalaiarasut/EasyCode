@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { motion, useInView } from "framer-motion";
-import { Building2, Sparkles } from "lucide-react";
+import { Building2 } from "lucide-react";
 
 // Authentic Official Vector SVG Icons for Leading Tech Companies
 function CompanyLogoSvg({ name }: { name: string }) {
@@ -206,18 +206,18 @@ export default function AboutMetricsSection() {
         {/* Left Column: Editorial Headline & Social Proof */}
         <div className="lg:col-span-7 space-y-6">
           <div className="text-xs sm:text-[13px] font-sans font-semibold text-neutral-950 dark:text-white tracking-wide">
-            About EasyCode
+            About Qode
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-sans font-bold tracking-tight text-neutral-950 dark:text-white leading-[1.12]">
-            Experience intelligent engineering as EasyCode transforms your workflow,{" "}
+            Experience intelligent engineering as Qode transforms your workflow,{" "}
             <span className="font-serif italic font-normal text-[#38332B] dark:text-[#E8E4DB]">
               turning complex algorithmic puzzles into accepted submissions.
             </span>
           </h2>
 
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 max-w-xl leading-relaxed font-normal">
-            Designed for engineers, students, and competitive programmers. EasyCode integrates VS Code's Monaco Editor, multi-language JudgeAPI sandbox execution, and 20+ frontier AI models into a distraction-free learning environment.
+            Designed for engineers, students, and competitive programmers. Qode integrates VS Code&apos;s Monaco Editor, multi-language JudgeAPI sandbox execution, and 20+ frontier AI models into a distraction-free learning environment.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-4">
@@ -287,7 +287,7 @@ export default function AboutMetricsSection() {
               </div>
 
               <p className="text-xs text-neutral-300 leading-relaxed font-normal">
-                Developers practicing on EasyCode understand edge cases, refactor time complexities, and clear coding interview benchmarks 40% faster.
+                Developers practicing on Qode understand edge cases, refactor time complexities, and clear coding interview benchmarks 40% faster.
               </p>
 
               {/* Sub Metrics Strip */}

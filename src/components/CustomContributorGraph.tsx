@@ -58,7 +58,7 @@ const allDays = getDaysInYear(today);
   };
 
   return (
-    <div className="p-4 bg-white dark:bg-transparent rounded-lg shadow-sm overflow-x-auto w-full">
+    <div className="p-4 bg-card dark:bg-transparent rounded-lg shadow-sm overflow-x-auto w-full border border-border">
       <div
         className="grid gap-[0.43rem] w-full"
         style={{
@@ -81,7 +81,7 @@ const allDays = getDaysInYear(today);
         })}
       </div>
 
-      <div className="flex justify-between text-sm text-gray-500 mt-10">
+      <div className="flex justify-between text-sm text-muted-foreground mt-10">
         <span>Less</span>
         <div className="flex gap-1">
           {colorMap.map((color, i) => (

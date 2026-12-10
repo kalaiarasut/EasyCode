@@ -56,7 +56,8 @@ export default function DottedWaveCanvas({ className = "" }: DottedWaveCanvasPro
     parent.addEventListener("mouseleave", handleMouseLeave);
 
     const isDark = resolvedTheme === "dark";
-    const dotBaseColor = isDark ? "255, 255, 255" : "15, 23, 42";
+    const dotBaseColor = isDark ? "250, 250, 250" : "24, 24, 27";
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const render = () => {
       time += 0.016;
@@ -115,7 +116,9 @@ export default function DottedWaveCanvas({ className = "" }: DottedWaveCanvasPro
         }
       }
 
-      animationFrameId = requestAnimationFrame(render);
+      if (!prefersReducedMotion) {
+        animationFrameId = requestAnimationFrame(render);
+      }
     };
 
     render();

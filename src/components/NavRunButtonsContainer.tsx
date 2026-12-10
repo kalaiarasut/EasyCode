@@ -14,9 +14,9 @@ export default function NavRunButtonsContainer({ theme, session }: NavRunButtonT
   return (
     <div className="w-[80%] px-4 border-l flex justify-between items-center h-full">
       <div className="flex items-center gap-2">
-        <Link href="/problems"><ListVideo className={`${theme === "dark" ? 'text-neutral-300' : ''} resize-custom w-5`} /></Link>
+        <Link href="/problems" aria-label="Problem List"><ListVideo className={`${theme === "dark" ? 'text-neutral-300' : ''} w-5 h-5`} /></Link>
         <Link href="/problems" className=''>Problem List</Link>
-        <Shuffle className={`${theme === "dark" ? 'text-neutral-300' : ''} resize-custom w-4 ml-4`} />
+        <Shuffle className={`${theme === "dark" ? 'text-neutral-300' : ''} w-4 h-4 ml-4`} />
       </div>
       <div className="">
         <Flame className={`${theme === "dark" ? 'text-neutral-300' : ''}`} />

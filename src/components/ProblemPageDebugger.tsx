@@ -21,7 +21,6 @@ import {
   Radio,
   Eye,
   Sliders,
-  Sparkles,
   FastForward,
   Database,
 } from 'lucide-react';
@@ -487,7 +486,7 @@ export default function ProblemPageDebugger({
                     {/* Pointer Indicator */}
                     <div className="h-4 flex items-center justify-center">
                       {currentStep.pointerIndex === idx ? (
-                        <span className="text-[10px] font-bold text-amber-500 animate-bounce">i ↓</span>
+                        <span className="text-[10px] font-bold text-amber-500">i ↓</span>
                       ) : null}
                     </div>
 

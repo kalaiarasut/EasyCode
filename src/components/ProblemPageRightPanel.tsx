@@ -1,6 +1,6 @@
 "use client";
 import React from 'react';
-import { Sparkles, X, Plus, History } from 'lucide-react';
+import { Bot, X, Plus, History } from 'lucide-react';
 import {
   ResizableHandle,
   ResizablePanel,
@@ -33,22 +33,19 @@ export default function ProblemPageRightPanel({
 }: ProblemPageRightPanelProps) {
   return (
     <div className="w-full h-full flex flex-col rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] shadow-sm select-none">
-      {/* 3rd Column Top Bar: ✨ Leet ✕ | + 🕒 */}
+      {/* 3rd Column Top Bar */}
       <div
-        className="w-full flex items-center justify-between px-3 shrink-0 border-b border-black/[0.06] dark:border-white/[0.06]"
-        style={{
-          height: '36px',
-          backgroundColor: 'rgba(0,0,0,0.02)',
-          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
-        }}
+        className="w-full h-9 flex items-center justify-between px-3 shrink-0 border-b border-border bg-muted/30 font-sans"
       >
-        {/* Left: ✨ Leet ✕ tab */}
-        <div className="flex items-center gap-1.5 font-medium text-xs text-neutral-900 dark:text-white">
-          <Sparkles className="w-3.5 h-3.5 text-purple-500" />
-          <span>Leet</span>
+        {/* Left: Qode AI tab */}
+        <div className="flex items-center gap-1.5 font-medium text-xs text-foreground">
+          <Bot className="w-3.5 h-3.5 text-purple-500" />
+          <span>Qode AI</span>
           <button
+            type="button"
+            aria-label="Close right panel"
             onClick={onClose}
-            className="p-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-neutral-400 hover:text-rose-500 transition-colors cursor-pointer ml-0.5"
+            className="p-0.5 rounded hover:bg-accent text-muted-foreground hover:text-destructive transition-colors cursor-pointer ml-0.5"
             title="Close column (Reset to default layout)"
           >
             <X className="w-3 h-3" />

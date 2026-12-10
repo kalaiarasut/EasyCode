@@ -30,5 +30,5 @@ export const transporter = nodemailer.createTransport({
 } as any);
 
 export const getFromEmail = () => {
-  return smtpEmail ? `"EasyCode" <${smtpEmail}>` : `"EasyCode" <no-reply@easycode.dev>`;
+  return smtpEmail ? `"Qode" <${smtpEmail}>` : `"Qode" <no-reply@qode.dev>`;
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Mic, X, Check, Loader2, Sparkles, Volume2 } from "lucide-react";
+import { Mic, X, Check, Loader2, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface AudioRecordingVisualizerProps {
@@ -331,7 +331,7 @@ export default function AudioRecordingVisualizer({
         {isProcessing ? (
           <div className="flex items-center gap-2 text-xs text-[#7A756C] dark:text-[#8C8880] font-medium">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1C1B19] dark:text-white" />
-            <span>Transcribing with Groq Whisper...</span>
+            <span>Transcribing audio...</span>
           </div>
         ) : (
           frequencyBars.map((height, idx) => (
@@ -351,6 +351,7 @@ export default function AudioRecordingVisualizer({
       <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
+          aria-label="Cancel recording"
           onClick={handleCancel}
           disabled={isProcessing}
           className="p-1.5 rounded-lg text-[#7A756C] dark:text-[#8C8880] hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-50"

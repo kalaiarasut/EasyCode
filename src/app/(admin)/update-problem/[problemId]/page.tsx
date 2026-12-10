@@ -28,7 +28,7 @@ import { IProblem } from '@/models/Problem';
 export default function page() {
 
   const [mounted, setMounted] = useState(false);
-  const { theme, systemTheme, setTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [problemInfo, setProblemInfo] = useState<IProblem | null>(null);
   const router = useRouter();
@@ -115,26 +115,20 @@ export default function page() {
     fetchProblemInfo();
   }, [fetchProblemInfo]);
 
-  useEffect(() => {
-    if (!mounted) return;
-    if (theme && systemTheme) {
-      setTheme(systemTheme);
-    }
-  }, [mounted]);
-
   useEffect(() => setMounted(true), []);
 
   if (!mounted) return null;
 
   return (
-    <div className="container w-full h-[calc(100vh-3rem)] flex">
-      <ScrollArea className='relative w-1/2 h-[calc(100vh-3rem)] px-4 py-2'>
-        <div className="w-full border-2 py-8 px-8 rounded-2xl flex flex-col items-center relative">
-          <div className="logo">
-            {(theme === "dark") ? <img src="/logo dark.png" alt="" /> : <img src="/logo.svg" alt="" />}
+    <div className="container mx-auto w-full lg:h-[calc(100vh-3rem)] flex flex-col lg:flex-row px-2 sm:px-4" data-color-mode={resolvedTheme === "dark" ? "dark" : "light"}>
+      <ScrollArea className='relative w-full lg:w-1/2 lg:h-[calc(100vh-3rem)] px-2 sm:px-4 py-2'>
+        <div className="w-full border-2 border-border py-6 sm:py-8 px-4 sm:px-8 rounded-2xl flex flex-col items-center relative">
+          <div className="flex items-center gap-0.5">
+            <img src="/qode-logo.png" alt="Qode" className="w-9 h-9 object-contain" />
+            <span className="text-xl font-bold tracking-tight text-foreground">ode</span>
           </div>
           <div className="w-full">
-            <h1 className='text-3xl mt-8 mb-2 font-semibold'>Update Problem</h1>
+            <h1 className='text-2xl sm:text-3xl mt-6 sm:mt-8 mb-2 font-semibold'>Update Problem</h1>
           </div>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 w-full mt-8">
@@ -169,11 +163,11 @@ export default function page() {
                 control={form.control}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description (udpate the bellow template)</FormLabel>
+                    <FormLabel>Description (update the template below)</FormLabel>
                     <MDEditor
                       value={field.value}
                       onChange={(value) => field.onChange(value || "")}
-                      height={"calc(100vh-3rem)"}
+                      height={320}
                       preview='edit'
                       hideToolbar={true}
                       className='p-2 w-full'
@@ -191,7 +185,7 @@ export default function page() {
                     <MDEditor
                       value={field.value}
                       onChange={(value) => field.onChange(value || "")}
-                      height={"calc(100vh-3rem)"}
+                      height={260}
                       preview='edit'
                       hideToolbar={true}
                       className='p-2 w-full'
@@ -209,7 +203,7 @@ export default function page() {
                     <MDEditor
                       value={field.value}
                       onChange={(value) => field.onChange(value || "")}
-                      height={"calc(100vh-3rem)"}
+                      height={220}
                       preview='edit'
                       hideToolbar={true}
                       className='p-2 w-full'
@@ -247,7 +241,7 @@ export default function page() {
                             className='cursor-pointer font-semibold'
                             onClick={() => remove(index)}
                           >
-                            <Trash2 className='resize-custom w-5' />
+                            <Trash2 className='w-4 h-4' />
                           </Button>
                         </div>
                       ))}
@@ -287,23 +281,23 @@ export default function page() {
                 )}
               />
 
-              <Button type="submit" className='w-full h-11 text-base font-semibold cursor-pointer'>{isSubmitting ? <><Loader2 className='resize-custom animate-spin w-7 h-7' /> Please wait</> : 'Update'}</Button>
+              <Button type="submit" className='w-full h-11 text-base font-semibold cursor-pointer'>{isSubmitting ? <><Loader2 className='animate-spin w-5 h-5' /> Please wait</> : 'Update'}</Button>
             </form>
           </Form>
         </div>
       </ScrollArea>
-      <ScrollArea className='relative w-1/2 h-[calc(100vh-3rem)] border-l-2 py-4'>
+      <ScrollArea className='relative w-full lg:w-1/2 lg:h-[calc(100vh-3rem)] border-t lg:border-t-0 lg:border-l border-border py-4 mt-4 lg:mt-0'>
         <>
           <h2 className="mb-2 pl-3 font-semibold text-lg">Description View</h2>
-          <MDEditor.Markdown source={descriptionValue} className='markdown-body customTextWhite py-4 px-4 mb-6' />
+          <MDEditor.Markdown source={descriptionValue} className='markdown-body text-foreground py-4 px-4 mb-6' />
         </>
         <>
           <h2 className="mb-2 pl-3 font-semibold text-lg">Examples View</h2>
-          <MDEditor.Markdown source={examplesValue} className='markdown-body customTextWhite py-4 px-4 mb-6' />
+          <MDEditor.Markdown source={examplesValue} className='markdown-body text-foreground py-4 px-4 mb-6' />
         </>
         <>
           <h2 className="mb-2 pl-3 font-semibold text-lg">Constraints View</h2>
-          <MDEditor.Markdown source={constraintsValue} className='markdown-body customTextWhite py-4 px-4' />
+          <MDEditor.Markdown source={constraintsValue} className='markdown-body text-foreground py-4 px-4' />
         </>
       </ScrollArea>
     </div>

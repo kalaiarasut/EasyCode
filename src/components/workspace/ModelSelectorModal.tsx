@@ -15,7 +15,6 @@ import {
   Zap,
   Brain,
   ImageIcon,
-  Sparkles,
   ExternalLink,
   Globe,
   Loader2,
@@ -501,7 +500,7 @@ export default function ModelSelectorModal({
         </div>
 
         {/* Models List Scroll Area */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2 max-h-[50vh]">
+        <div className="flex-1 overflow-y-auto thin-scrollbar p-4 space-y-2 max-h-[50vh]">
           {activeTab === "active" ? (
             /* TAB 1: Configured Active Models */
             filteredActiveModels.length === 0 ? (

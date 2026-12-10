@@ -7,7 +7,6 @@ import {
   Brain,
   ChevronRight,
   ChevronDown,
-  Sparkles,
   Plus,
   Network,
   Copy,
@@ -34,11 +33,12 @@ import {
   Layers,
   Wand2,
   CheckCircle2,
-  Volume2,
-  Cpu
+  Terminal,
+  Cpu,
+  Gauge
 } from "lucide-react";
 
-/* ─── Rich Session Catalog Matching EasyCode High-Craft Theme ─── */
+/* ─── Rich Session Catalog Matching Qode High-Craft Theme ─── */
 
 interface SessionData {
   id: string;
@@ -257,10 +257,10 @@ const SKILL_CHIPS = [
 ];
 
 const QUICK_ACTIONS = [
-  { label: "Generate Problem", icon: Sparkles, prompt: "Generate a Hard Dynamic Programming problem with matrix obstacles and edge test cases" },
+  { label: "Generate Problem", icon: Terminal, prompt: "Generate a Hard Dynamic Programming problem with matrix obstacles and edge test cases" },
   { label: "Explain Algorithm", icon: BookOpen, prompt: "Explain Dijkstra algorithm with priority queue relaxation and step-by-step diagrams" },
   { label: "Test Cases & Edge Cases", icon: TestTube2, prompt: "Construct comprehensive adversarial test cases for sliding window maximum" },
-  { label: "Optimize Time & Space", icon: Zap, prompt: "Optimize 2-Sum problem from quadratic O(N^2) to single pass linear O(N) hash map" },
+  { label: "Optimize Time & Space", icon: Gauge, prompt: "Optimize 2-Sum problem from quadratic O(N^2) to single pass linear O(N) hash map" },
   { label: "System Design", icon: Settings, prompt: "Design a distributed real-time code execution sandbox like Judge0 with Redis queuing" },
 ];
 
@@ -298,12 +298,12 @@ const CATEGORY_PROMPTS: Record<string, string[]> = {
 };
 
 const AVAILABLE_MODELS = [
-  { name: "Claude Opus 5", provider: "Anthropic", desc: "Top-Tier Agentic Reasoning & Code", badge: "Reasoning", icon: Sparkles },
+  { name: "Claude Opus 5", provider: "Anthropic", desc: "Top-Tier Agentic Reasoning & Code", badge: "Reasoning", icon: Terminal },
   { name: "GPT-5.6 Sol", provider: "OpenAI", desc: "Flagship Maximum Reasoning", badge: "Flagship", icon: Cpu },
-  { name: "GPT-5.6 Terra", provider: "OpenAI", desc: "Balanced Everyday Intelligence", badge: "Balanced", icon: Brain },
-  { name: "GPT-5.6 Luna", provider: "OpenAI", desc: "High-Speed Cost-Effective", badge: "Fast", icon: Zap },
-  { name: "Gemini 3.7 Flash", provider: "Google", desc: "Ultra Fast 1M Context Workhorse", badge: "Speed", icon: Zap },
-  { name: "DeepSeek R2", provider: "DeepSeek", desc: "800B MoE Open Reasoning Chain", badge: "Thinking", icon: Brain },
+  { name: "GPT-5.6 Terra", provider: "OpenAI", desc: "Balanced Everyday Intelligence", badge: "Balanced", icon: Code2 },
+  { name: "GPT-5.6 Luna", provider: "OpenAI", desc: "High-Speed Cost-Effective", badge: "Fast", icon: Gauge },
+  { name: "Gemini 3.7 Flash", provider: "Google", desc: "Ultra Fast 1M Context Workhorse", badge: "Speed", icon: Gauge },
+  { name: "DeepSeek R2", provider: "DeepSeek", desc: "800B MoE Open Reasoning Chain", badge: "Thinking", icon: Code2 },
   { name: "Claude Sonnet 5", provider: "Anthropic", desc: "Fast Hybrid Coding & Analysis", badge: "Code", icon: Code2 },
   { name: "o3-pro", provider: "OpenAI", desc: "Extended Math & Code Reasoning", badge: "Math/Code", icon: Code2 },
 ];
@@ -565,7 +565,7 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
           </span>
           <span className="text-neutral-400 dark:text-neutral-500">•</span>
           <span className="text-neutral-600 dark:text-neutral-400">
-            3,500+ LeetCode problems & 20+ frontier AI models
+            3,500+ coding problems &amp; 20+ frontier AI models
           </span>
           <span className="text-neutral-400 dark:text-neutral-500 font-normal">←</span>
         </motion.div>
@@ -589,7 +589,7 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
           transition={{ duration: 0.6, delay: 0.2 }}
           className="text-sm sm:text-base md:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed font-normal"
         >
-          EasyCode unites 3,500+ LeetCode challenges, Monaco-powered multi-language execution in C, C++, Java, Python, and JS via JudgeAPI, and 20+ frontier AI reasoning models to accelerate your technical interview prep.
+          Qode unites 3,500+ algorithmic challenges, Monaco-powered multi-language execution in C, C++, Java, Python, and JS via JudgeAPI, and 20+ frontier AI reasoning models to accelerate your technical interview prep.
         </motion.p>
 
         <motion.div
@@ -647,12 +647,10 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
             <div className="flex items-center gap-2">
               <button
                 onClick={handleNewChallenge}
-                className="flex items-center gap-2 font-bold text-sm tracking-tight text-[#1A1918] dark:text-[#F3F2F0] cursor-pointer"
+                className="flex items-center gap-0.5 font-bold text-sm tracking-tight text-[#1A1918] dark:text-[#F3F2F0] cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-lg bg-[#1C1B19] dark:bg-white flex items-center justify-center text-white dark:text-[#1C1B19] shadow-xs font-mono font-bold text-xs">
-                  E
-                </div>
-                <span className="hidden sm:inline">EasyCode</span>
+                <img src="/qode-logo.png" alt="Qode" className="w-6 h-6 object-contain" />
+                <span className="hidden sm:inline">ode</span>
               </button>
 
               <span className="text-[#C5C2BA] dark:text-[#524E48] mx-1">/</span>
@@ -862,7 +860,7 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
                     {/* Greeting */}
                     <div className="text-center space-y-1">
                       <h2 className="text-2xl sm:text-3xl font-bold text-[#1C1B19] dark:text-white tracking-tight">
-                        Hey <span className="font-serif italic text-[#38332B] dark:text-[#E8E4DB]">Kalaiyarasu T</span>
+                        Welcome to <span className="font-serif italic text-[#38332B] dark:text-[#E8E4DB]">Qode</span>
                       </h2>
                       <p className="text-base sm:text-lg font-medium text-[#524E48] dark:text-[#A8A49D]">
                         What can I help you code today?
@@ -872,7 +870,7 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
                     {/* Skills Chips Row */}
                     <div className="flex items-center gap-2 flex-wrap justify-center text-[10px]">
                       <span className="text-amber-600 dark:text-amber-400 font-mono font-bold flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" />
+                        <Terminal className="w-3 h-3" />
                         SKILLS:
                       </span>
                       {SKILL_CHIPS.map((chip) => (
@@ -899,7 +897,7 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
 
                           {isVoiceActive && (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs animate-pulse font-mono font-medium">
-                              <Volume2 className="w-3.5 h-3.5 animate-bounce" />
+                              <Mic className="w-3.5 h-3.5" />
                               <span>Listening...</span>
                             </span>
                           )}
@@ -990,7 +988,7 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
                                 }}
                                 className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-white/[0.04] text-[#1C1B19] dark:text-[#EDEDEB] shadow-2xs font-medium cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800"
                               >
-                                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                                <Cpu className="w-3.5 h-3.5 text-amber-500" />
                                 <span>{selectedModel}</span>
                                 <ChevronDown className="w-3 h-3 opacity-60 ml-0.5" />
                               </button>
@@ -1232,7 +1230,7 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
                             onClick={() => setIsThinkingOpen(!isThinkingOpen)}
                             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.08] dark:border-white/[0.08] text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] hover:text-neutral-950 dark:hover:text-white transition-all cursor-pointer select-none shadow-2xs"
                           >
-                            <Brain
+                            <Terminal
                               className={`w-3.5 h-3.5 ${
                                 phase === "thinking"
                                   ? "text-amber-500 animate-pulse"
@@ -1384,7 +1382,7 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
 
                                     <path d="M90 50 V75 H460 V55" className="stroke-purple-500" strokeWidth="1.5" strokeDasharray="4 2" markerEnd="url(#arrowPurple)" />
                                     <text x="275" y="88" className="fill-purple-600 dark:fill-purple-400" fontSize="10" fontFamily="sans-serif" textAnchor="middle" fontWeight="bold">
-                                      ⚡ Teleport Portal Jump (Layer K ➔ Layer K-1, Cost = 0)
+                                      Teleport Portal Jump (Layer K -&gt; Layer K-1, Cost = 0)
                                     </text>
 
                                     <rect x="460" y="15" width="160" height="35" rx="6" className="fill-emerald-50 dark:fill-emerald-950/30 stroke-emerald-500" strokeWidth="1.2" />
@@ -1552,7 +1550,7 @@ export default function HeroSection({ onOpenDemo }: { onOpenDemo?: () => void })
                                 }}
                                 className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white/70 dark:bg-white/[0.04] text-[#1C1B19] dark:text-[#EDEDEB] shadow-2xs font-medium cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800"
                               >
-                                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                                <Cpu className="w-3.5 h-3.5 text-amber-500" />
                                 <span>{selectedModel}</span>
                                 <ChevronDown className="w-3 h-3 opacity-60 ml-0.5" />
                               </button>
