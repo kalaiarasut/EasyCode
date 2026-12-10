@@ -24,7 +24,6 @@ export interface AiMediaCardProps {
   isGenerating?: boolean;
   className?: string;
   galleryImages?: GalleryImageItem[];
-  onSubmitImageAction?: (instruction: string, targetSrc: string) => void;
 }
 
 export default function AiMediaCard({
@@ -37,7 +36,6 @@ export default function AiMediaCard({
   aspectRatio = type === "image" ? "1:1" : "16:9",
   className = "",
   galleryImages = [],
-  onSubmitImageAction,
 }: AiMediaCardProps) {
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const [hasError, setHasError] = useState<boolean>(false);
@@ -273,7 +271,6 @@ export default function AiMediaCard({
           prompt={prompt}
           model={model}
           galleryImages={galleryImages}
-          onSubmitAction={onSubmitImageAction}
         />
       ) : (
         <AnimatePresence>

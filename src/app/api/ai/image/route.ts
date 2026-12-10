@@ -27,7 +27,8 @@ export async function GET(req: NextRequest) {
     const rawModel = searchParams.get("model") || "pollinations-flux";
     const width = Math.min(2048, Math.max(256, parseInt(searchParams.get("width") || "1024", 10) || 1024));
     const height = Math.min(2048, Math.max(256, parseInt(searchParams.get("height") || "1024", 10) || 1024));
-    const seed = parseInt(searchParams.get("seed") || "42", 10) || 42;
+    const rawSeed = parseInt(searchParams.get("seed") || "42", 10) || 42;
+    const seed = (Math.abs(rawSeed) % 2147483646) + 1;
 
     const polKey = process.env.POLLINATIONS_API_KEY || process.env.POLLINATIONS_TOKEN;
     const cfToken = process.env.CLOUDFLARE_API_TOKEN;
@@ -133,7 +134,9 @@ export async function GET(req: NextRequest) {
     }
 
     // 4. Public Pollinations fallback
-    const fallbackUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=${seed}&model=flux&nologo=true&enhance=true`;
+    const fallbackUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=${seed}&model=${encodeURIComponent(
+      polModel === "zimage" ? "zimage" : "flux"
+    )}&nologo=true`;
     const fallbackRes = await fetch(fallbackUrl, { signal: AbortSignal.timeout(45000) });
     if (!fallbackRes.ok) {
       return NextResponse.json(

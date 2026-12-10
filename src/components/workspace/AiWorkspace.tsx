@@ -1985,9 +1985,6 @@ export default function AiWorkspace() {
             model={model}
             aspectRatio={aspect}
             galleryImages={sessionImages}
-            onSubmitImageAction={(instruction) => {
-              handleSend(`/image ${instruction}`);
-            }}
           />
         );
         i++;
