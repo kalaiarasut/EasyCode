@@ -71,6 +71,7 @@ import MermaidFlowchartViewer from "@/components/common/MermaidFlowchartViewer";
 import SvgDiagramViewer from "@/components/common/SvgDiagramViewer";
 import InlineMemoryModal, { MemoryInspectItem } from "@/components/common/InlineMemoryModal";
 import ThinkingProcessBlock from "@/components/common/ThinkingProcessBlock";
+import WorkspaceSidebarHistory, { FolderIconId, WorkspaceFolder } from "./WorkspaceSidebarHistory";
 import { GeneratedProblem } from "@/types/generatedProblem";
 import { ProviderLogo } from "@/components/common/ProviderLogos";
 import { BUILT_IN_SKILLS, DEFAULT_AI_RULES, AiSkill, AiRule } from "@/types/skillsAndRules";
@@ -170,6 +171,10 @@ interface HistoryItem {
   topic?: string;
   level?: string;
   messages?: Message[];
+  folderId?: string | null;
+  isPinned?: boolean;
+  isLocked?: boolean;
+  customTitle?: boolean;
 }
 
 function formatRealTimestamp(timestamp?: number | string): string {
@@ -467,6 +472,23 @@ export default function AiWorkspace() {
               setSidebarWidth(parsed);
             }
           }
+          if (Array.isArray(data.preferences.workspaceFolders)) {
+            setWorkspaceFolders(data.preferences.workspaceFolders);
+            try {
+              localStorage.setItem("easycode_workspace_folders", JSON.stringify(data.preferences.workspaceFolders));
+            } catch {}
+          }
+          if (data.preferences.conversationOrg && typeof data.preferences.conversationOrg === "object") {
+            const cloudOrg = data.preferences.conversationOrg;
+            try {
+              localStorage.setItem("easycode_conversation_org", JSON.stringify(cloudOrg));
+            } catch {}
+            setUserHistory((prev) =>
+              prev.map((item) =>
+                cloudOrg[item.id] ? { ...item, ...cloudOrg[item.id] } : item
+              )
+            );
+          }
         }
       })
       .catch(() => {});
@@ -502,6 +524,9 @@ export default function AiWorkspace() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [searchFilter, setSearchFilter] = useState("");
   const [userHistory, setUserHistory] = useState<HistoryItem[]>([]);
+  const [workspaceFolders, setWorkspaceFolders] = useState<WorkspaceFolder[]>([]);
+  const [pendingFolderId, setPendingFolderId] = useState<string | null>(null);
+  const autoNamedSessionsRef = useRef<Set<string>>(new Set());
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
@@ -904,9 +929,19 @@ export default function AiWorkspace() {
   useEffect(() => {
     setMounted(true);
     try {
+      const savedFolders = localStorage.getItem("easycode_workspace_folders");
+      if (savedFolders) {
+        setWorkspaceFolders(JSON.parse(savedFolders));
+      }
+      const savedOrgRaw = localStorage.getItem("easycode_conversation_org");
+      const savedOrg: Record<string, Partial<HistoryItem>> = savedOrgRaw ? JSON.parse(savedOrgRaw) : {};
+
       const saved = localStorage.getItem("easycode_chat_history");
       if (saved) {
-        setUserHistory(JSON.parse(saved));
+        const parsed: HistoryItem[] = JSON.parse(saved);
+        setUserHistory(
+          parsed.map((item) => (savedOrg[item.id] ? { ...item, ...savedOrg[item.id] } : item))
+        );
       }
       const savedKeys = localStorage.getItem("easycode_custom_keys");
       if (savedKeys) {
@@ -936,6 +971,12 @@ export default function AiWorkspace() {
           }
           const { data, error } = await query;
           if (!error && data && data.length > 0) {
+            let localOrg: Record<string, Partial<HistoryItem>> = {};
+            try {
+              const rawOrg = localStorage.getItem("easycode_conversation_org");
+              if (rawOrg) localOrg = JSON.parse(rawOrg);
+            } catch {}
+
             const mapped: HistoryItem[] = data.map((row: any) => ({
               id: row.id,
               title: row.title,
@@ -944,6 +985,7 @@ export default function AiWorkspace() {
               topic: row.topic,
               level: row.level,
               messages: Array.isArray(row.messages) ? row.messages : [],
+              ...(localOrg[row.id] || {}),
             }));
             setUserHistory((prev) => {
               const map = new Map<string, HistoryItem>();
@@ -1087,6 +1129,74 @@ export default function AiWorkspace() {
     toast.success("Referenced selection in chat");
   };
 
+  const persistOrgAndFolders = (nextFolders: WorkspaceFolder[], nextHistory: HistoryItem[]) => {
+    const orgMap: Record<string, { folderId?: string | null; isPinned?: boolean; isLocked?: boolean; customTitle?: boolean }> = {};
+    nextHistory.forEach((it) => {
+      if (it.folderId || it.isPinned || it.isLocked || it.customTitle) {
+        orgMap[it.id] = {
+          folderId: it.folderId || null,
+          isPinned: Boolean(it.isPinned),
+          isLocked: Boolean(it.isLocked),
+          customTitle: Boolean(it.customTitle),
+        };
+      }
+    });
+    try {
+      localStorage.setItem("easycode_workspace_folders", JSON.stringify(nextFolders));
+      localStorage.setItem("easycode_conversation_org", JSON.stringify(orgMap));
+      localStorage.setItem("easycode_chat_history", JSON.stringify(nextHistory));
+    } catch {}
+    if (session?.user) {
+      fetch("/api/user/preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          preferences: {
+            workspaceFolders: nextFolders,
+            conversationOrg: orgMap,
+          },
+        }),
+      }).catch(() => {});
+    }
+  };
+
+  const triggerAutoNameChat = async (
+    sessionId: string,
+    promptText: string,
+    assistantText: string
+  ) => {
+    if (autoNamedSessionsRef.current.has(sessionId)) return;
+    autoNamedSessionsRef.current.add(sessionId);
+    try {
+      const res = await fetch("/api/code/name-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: promptText,
+          assistantPreview: assistantText,
+          model: activeModel || "qwen/qwen3.8-27b",
+          customKeys: apiKeys,
+        }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const smartTitle = typeof data?.title === "string" ? data.title.trim() : "";
+      if (!smartTitle) return;
+
+      setUserHistory((prev) => {
+        const next = prev.map((it) =>
+          it.id === sessionId && !it.customTitle ? { ...it, title: smartTitle } : it
+        );
+        try {
+          localStorage.setItem("easycode_chat_history", JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+
+      await supabase.from("conversations").update({ title: smartTitle }).eq("id", sessionId);
+    } catch {}
+  };
+
   const saveOrUpdateSession = async (
     allMessages: Message[],
     sessionId: string,
@@ -1103,6 +1213,14 @@ export default function AiWorkspace() {
     );
     const finalLevel = hasGeneratedProblem ? (level || difficulty) : undefined;
     const nowMs = Date.now();
+    const assignedFolderId = pendingFolderId;
+    if (pendingFolderId) setPendingFolderId(null);
+
+    const existingItem = userHistory.find((item) => item.id === sessionId);
+    const shouldAutoName =
+      !existingItem?.customTitle &&
+      !autoNamedSessionsRef.current.has(sessionId) &&
+      allMessages.length <= 3;
 
     setUserHistory((prev) => {
       const existingIdx = prev.findIndex((item) => item.id === sessionId);
@@ -1126,14 +1244,24 @@ export default function AiWorkspace() {
           topic: finalTopic,
           level: finalLevel,
           messages: allMessages,
+          folderId: assignedFolderId || null,
         };
         updated = [newItem, ...prev.filter((h) => h.id !== sessionId).slice(0, 49)];
       }
       try {
         localStorage.setItem("easycode_chat_history", JSON.stringify(updated));
-      } catch (e) {}
+      } catch {}
+      if (assignedFolderId) {
+        persistOrgAndFolders(workspaceFolders, updated);
+      }
       return updated;
     });
+
+    // Trigger contextual AI chat naming asynchronously without blocking UI
+    if (shouldAutoName) {
+      const lastAssistant = [...allMessages].reverse().find((m) => m.role === "assistant")?.content || "";
+      triggerAutoNameChat(sessionId, promptTitle, lastAssistant);
+    }
 
     // Persist conversation to Supabase cloud database
     try {
@@ -1180,11 +1308,15 @@ export default function AiWorkspace() {
     if (e) {
       e.stopPropagation();
     }
+    const target = userHistory.find((item) => item.id === id);
+    if (target?.isLocked) {
+      toast.info("This chat is locked. Unlock it from the menu before deleting.");
+      return;
+    }
+
     setUserHistory((prev) => {
       const updated = prev.filter((item) => item.id !== id);
-      try {
-        localStorage.setItem("easycode_chat_history", JSON.stringify(updated));
-      } catch (err) {}
+      persistOrgAndFolders(workspaceFolders, updated);
       return updated;
     });
 
@@ -1203,19 +1335,124 @@ export default function AiWorkspace() {
     }
   };
 
-  const clearHistory = async () => {
-    setUserHistory([]);
+  const handleTogglePinChat = (id: string) => {
+    setUserHistory((prev) => {
+      const updated = prev.map((it) =>
+        it.id === id ? { ...it, isPinned: !it.isPinned } : it
+      );
+      persistOrgAndFolders(workspaceFolders, updated);
+      return updated;
+    });
+  };
+
+  const handleRenameChatItem = async (id: string, newTitle: string) => {
+    setUserHistory((prev) => {
+      const updated = prev.map((it) =>
+        it.id === id ? { ...it, title: newTitle, customTitle: true } : it
+      );
+      persistOrgAndFolders(workspaceFolders, updated);
+      return updated;
+    });
     try {
-      localStorage.removeItem("easycode_chat_history");
-    } catch (e) {}
-    if (currentSessionId) {
+      await supabase.from("conversations").update({ title: newTitle }).eq("id", id);
+    } catch {}
+  };
+
+  const handleShareChatItem = (id: string) => {
+    const item = userHistory.find((it) => it.id === id);
+    if (!item) return;
+    const summary =
+      item.messages && item.messages.length > 0
+        ? `# ${item.title}\n\n` +
+          item.messages
+            .map((m) => `**${m.role === "user" ? "User" : "Assistant"}:**\n${m.content}`)
+            .join("\n\n---\n\n")
+        : `${item.title} (${window.location.href})`;
+    navigator.clipboard.writeText(summary);
+    toast.success("Chat copied to clipboard for sharing");
+  };
+
+  const handleToggleLockChat = (id: string) => {
+    setUserHistory((prev) => {
+      const updated = prev.map((it) =>
+        it.id === id ? { ...it, isLocked: !it.isLocked } : it
+      );
+      persistOrgAndFolders(workspaceFolders, updated);
+      return updated;
+    });
+  };
+
+  const handleMoveChatToFolder = (chatId: string, folderId: string | null) => {
+    setUserHistory((prev) => {
+      const updated = prev.map((it) =>
+        it.id === chatId ? { ...it, folderId, isPinned: folderId ? false : it.isPinned } : it
+      );
+      persistOrgAndFolders(workspaceFolders, updated);
+      return updated;
+    });
+    if (folderId) {
+      const folder = workspaceFolders.find((f) => f.id === folderId);
+      if (folder) toast.success(`Moved to "${folder.name}"`);
+    }
+  };
+
+  const handleCreateFolder = (name: string, icon: FolderIconId): WorkspaceFolder => {
+    const newFolder: WorkspaceFolder = {
+      id: `folder-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      icon,
+      createdAt: Date.now(),
+    };
+    setWorkspaceFolders((prev) => {
+      const next = [...prev, newFolder];
+      persistOrgAndFolders(next, userHistory);
+      return next;
+    });
+    toast.success(`Folder "${name}" created`);
+    return newFolder;
+  };
+
+  const handleRenameFolder = (folderId: string, name: string, icon?: FolderIconId) => {
+    setWorkspaceFolders((prev) => {
+      const next = prev.map((f) =>
+        f.id === folderId ? { ...f, name, ...(icon ? { icon } : {}) } : f
+      );
+      persistOrgAndFolders(next, userHistory);
+      return next;
+    });
+  };
+
+  const handleDeleteFolder = (folderId: string) => {
+    const remainingFolders = workspaceFolders.filter((f) => f.id !== folderId);
+    const updatedHistory = userHistory.map((it) =>
+      it.folderId === folderId ? { ...it, folderId: null } : it
+    );
+    setWorkspaceFolders(remainingFolders);
+    setUserHistory(updatedHistory);
+    persistOrgAndFolders(remainingFolders, updatedHistory);
+    toast.success("Folder deleted (chats moved to Recent)");
+  };
+
+  const handleStartChatInFolder = (folderId: string) => {
+    startNewChat();
+    setPendingFolderId(folderId);
+    const folder = workspaceFolders.find((f) => f.id === folderId);
+    if (folder) toast.info(`New chat will save to "${folder.name}"`);
+    setTimeout(() => textareaRef.current?.focus(), 50);
+  };
+
+  const clearHistory = async () => {
+    const lockedItems = userHistory.filter((it) => it.isLocked);
+    setUserHistory(lockedItems);
+    persistOrgAndFolders(workspaceFolders, lockedItems);
+    if (currentSessionId && !lockedItems.some((it) => it.id === currentSessionId)) {
       setCurrentSessionId(null);
       setMessages([]);
     }
-    toast.success("History cleared");
+    toast.success(lockedItems.length > 0 ? "Cleared unlocked history" : "History cleared");
 
     try {
-      if (currentUserId) {
+      if (currentUserId && lockedItems.length === 0) {
         await supabase.from("conversations").delete().eq("user_id", currentUserId);
       }
     } catch (err) {
@@ -1729,6 +1966,15 @@ export default function AiWorkspace() {
         const aspect = (params.get("aspect") as any) || "1:1";
         const model = params.get("model") || "Vision AI Image Studio";
 
+        const sessionImages = messages
+          .flatMap((m) => {
+            const matches = Array.from((m.content || "").matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g));
+            return matches.map((mt) => ({
+              src: mt[2].split("#")[0],
+              alt: mt[1] || "Generated Visual",
+            }));
+          });
+
         elements.push(
           <AiMediaCard
             key={`img-${i}`}
@@ -1738,6 +1984,10 @@ export default function AiWorkspace() {
             alt={alt}
             model={model}
             aspectRatio={aspect}
+            galleryImages={sessionImages}
+            onSubmitImageAction={(instruction) => {
+              handleSend(`/image ${instruction}`);
+            }}
           />
         );
         i++;
@@ -3354,81 +3604,27 @@ export default function AiWorkspace() {
               </div>
             </div>
 
-            {/* History Section: Expands dynamically to fill 100% of remaining vertical height */}
-            <div className="flex-1 flex flex-col min-h-0 space-y-1.5 pt-2 border-t border-[#E8E4DB] dark:border-[#2D2B28]">
-              <div className="flex items-center justify-between text-[11px] text-[#8C877D] dark:text-[#6E6A63] font-semibold tracking-wider uppercase px-2 shrink-0">
-                <span>Recent History</span>
-                {userHistory.length > 0 && (
-                  <button
-                    onClick={clearHistory}
-                    className="hover:text-neutral-900 dark:hover:text-white lowercase text-[10px] opacity-70 cursor-pointer"
-                    title="Clear history"
-                  >
-                    clear
-                  </button>
-                )}
-              </div>
-
-              {filteredHistory.length === 0 ? (
-                <div className="p-3 text-center text-xs text-[#8C877D] dark:text-[#6E6A63] space-y-1">
-                  <p>No recent challenges</p>
-                  <p className="text-[10px] opacity-70">Type below to generate your first problem.</p>
-                </div>
-              ) : (
-                <div className="flex-1 overflow-y-auto thin-scrollbar space-y-1 pr-1 min-h-0">
-                  {filteredHistory.map((item) => {
-                    const isActive = currentSessionId === item.id;
-                    const tagLabel = item.level
-                      ? item.level
-                      : item.topic && item.topic !== "General"
-                      ? item.topic
-                      : "Chat";
-
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => handleLoadHistorySession(item)}
-                        className={`w-full text-left p-2 rounded-xl text-xs transition-all cursor-pointer group flex items-center justify-between gap-2 ${
-                          isActive
-                            ? "bg-black/[0.06] dark:bg-white/[0.08] text-black dark:text-white font-medium shadow-2xs"
-                            : "hover:bg-black/[0.04] dark:hover:bg-white/[0.04] text-[#3A3733] dark:text-[#C5C2BA]"
-                        }`}
-                        title={item.title}
-                      >
-                        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                          <div className="flex items-center justify-between gap-2 text-[10px] text-neutral-400">
-                            <span className="font-semibold truncate">{tagLabel}</span>
-                            <span className="shrink-0">{formatRealTimestamp(item.timestamp || item.time)}</span>
-                          </div>
-                          <span className="truncate font-medium group-hover:text-black dark:group-hover:text-white">
-                            {item.title}
-                          </span>
-                        </div>
-
-                        {/* Delete Conversation Button (revealed on hover so timestamps align cleanly at the right edge) */}
-                        <button
-                          type="button"
-                          onClick={(e) => handleDeleteConversation(item.id, e)}
-                          aria-label={`Delete ${item.title}`}
-                          className="hidden group-hover:inline-flex p-1 rounded-md hover:bg-black/[0.08] dark:hover:bg-white/[0.1] text-neutral-400 hover:text-[#1C1B19] dark:hover:text-[#EDEDEB] transition-all shrink-0 cursor-pointer"
-                          title="Delete conversation"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Bottom Engine Indicator */}
-          <div className="pt-2.5 mt-2 border-t border-[#E8E4DB] dark:border-[#2D2B28] flex items-center justify-between text-xs text-neutral-500 shrink-0">
-            <span className="flex items-center gap-1.5 text-[11px]">
-              <Terminal className="w-3.5 h-3.5 text-neutral-400" />
-              <span>AI Problem Setter</span>
-            </span>
+            {/* Pinned, Folders & Recent History Section (Ref 2/3 styling, no timestamps, smooth DnD) */}
+            <WorkspaceSidebarHistory
+              items={filteredHistory}
+              folders={workspaceFolders}
+              activeChatId={currentSessionId}
+              onSelectChat={(id) => {
+                const matched = userHistory.find((h) => h.id === id);
+                if (matched) handleLoadHistorySession(matched);
+              }}
+              onTogglePin={handleTogglePinChat}
+              onRenameChat={handleRenameChatItem}
+              onShareChat={handleShareChatItem}
+              onToggleLockChat={handleToggleLockChat}
+              onMoveChatToFolder={handleMoveChatToFolder}
+              onDeleteChat={(id) => handleDeleteConversation(id)}
+              onCreateFolder={handleCreateFolder}
+              onRenameFolder={handleRenameFolder}
+              onDeleteFolder={handleDeleteFolder}
+              onStartChatInFolder={handleStartChatInFolder}
+              onClearHistory={clearHistory}
+            />
           </div>
 
           {/* Interactive Drag Handle Gutter on Right Edge */}

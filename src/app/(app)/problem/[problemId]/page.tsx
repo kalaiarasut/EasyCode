@@ -134,6 +134,26 @@ export default function ProblemPage() {
   const [showBuilderHud, setShowBuilderHud] = useState<boolean>(false);
   const generationInFlightRef = React.useRef<boolean>(false);
 
+  const recordToMyGenerations = (prob: GeneratedProblem & { id?: string; _id?: string }) => {
+    try {
+      const existingRaw = localStorage.getItem("easycode_my_generations");
+      const existing: any[] = existingRaw ? JSON.parse(existingRaw) : [];
+      const genId = prob.id || (prob as any)._id || `local-gen-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const entry = {
+        id: genId,
+        _id: genId,
+        title: prob.title,
+        level: prob.level || prob.difficulty || "Medium",
+        topics: Array.isArray(prob.topics) ? prob.topics : [],
+        created_at: new Date().toISOString(),
+        isGenerated: true,
+        problem: prob,
+      };
+      const merged = [entry, ...existing.filter((x) => x.id !== genId && x.title !== prob.title)].slice(0, 100);
+      localStorage.setItem("easycode_my_generations", JSON.stringify(merged));
+    } catch (e) {}
+  };
+
   const adaptGeneratedProblem = (prob: GeneratedProblem, idx = 0) => ({
     _id: `gen-${idx}-${Date.now()}`,
     title: prob.title,
@@ -322,6 +342,7 @@ export default function ProblemPage() {
                 singleOnly: true,
                 targetAlgorithm: isMulti ? targetLabel : "",
                 onlineSearch: paramOnline,
+                userId: (session?.user as any)?._id || (session?.user as any)?.id || null,
               }),
             });
 
@@ -369,6 +390,7 @@ export default function ProblemPage() {
           syncStarterCodeToEditor(firstProblem);
 
           try {
+            recordToMyGenerations(firstProblem as any);
             localStorage.setItem("easycode_last_generated_problem", JSON.stringify(firstProblem));
             localStorage.setItem("easycode_last_generated_problems", JSON.stringify([firstProblem]));
             localStorage.setItem("easycode_last_generated_index", "0");
@@ -406,6 +428,7 @@ export default function ProblemPage() {
                     .filter((p): p is GeneratedProblem => Boolean(p));
                   setGeneratedProblems(orderedDone);
                   try {
+                    recordToMyGenerations(prob as any);
                     localStorage.setItem("easycode_last_generated_problems", JSON.stringify(orderedDone));
                   } catch (e) {}
                 } catch (slotErr) {
@@ -434,11 +457,29 @@ export default function ProblemPage() {
     }
   }, [mounted, searchParams]);
 
-  // Restore cached generated problem(s) on refresh if on /problem/new without active generate parameter
+  // Restore cached generated problem(s) on refresh or when opened from /problems?genId=...
   useEffect(() => {
     if (!mounted) return;
     if (problemId === "new" && searchParams?.get("generate") !== "true") {
       try {
+        const requestedGenId = searchParams?.get("genId");
+        if (requestedGenId) {
+          const myGensRaw = localStorage.getItem("easycode_my_generations");
+          const myGens: any[] = myGensRaw ? JSON.parse(myGensRaw) : [];
+          const found = myGens.find((g) => g.id === requestedGenId || g._id === requestedGenId);
+          if (found?.problem) {
+            const genProb = found.problem as GeneratedProblem;
+            setGeneratedProblems([genProb]);
+            setProblemSlots([{ label: genProb.title, status: "done", problem: genProb }]);
+            setActiveGeneratedIndex(0);
+            setHasAnimatedFirst(true);
+            setLiveGeneratedProblem(genProb);
+            setProblemInfo(adaptGeneratedProblem(genProb, 0));
+            syncStarterCodeToEditor(genProb);
+            return;
+          }
+        }
+
         const cachedListStr = localStorage.getItem("easycode_last_generated_problems");
         const cachedIndexStr = localStorage.getItem("easycode_last_generated_index");
         const cachedStr = localStorage.getItem("easycode_last_generated_problem");
@@ -495,14 +536,36 @@ export default function ProblemPage() {
         return;
 
       try {
+        if (problemId.startsWith("local-gen-")) {
+          const myGensRaw = localStorage.getItem("easycode_my_generations");
+          const myGens: any[] = myGensRaw ? JSON.parse(myGensRaw) : [];
+          const found = myGens.find((g) => g.id === problemId || g._id === problemId);
+          if (found?.problem) {
+            const genProb = found.problem as GeneratedProblem;
+            setGeneratedProblems([genProb]);
+            setProblemSlots([{ label: genProb.title, status: "done", problem: genProb }]);
+            setHasAnimatedFirst(true);
+            setLiveGeneratedProblem(genProb);
+            setProblemInfo(adaptGeneratedProblem(genProb, 0));
+            syncStarterCodeToEditor(genProb);
+            return;
+          }
+        }
+
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(problemId);
         const parsedData = mongodbObjectId.safeParse(problemId);
-        if (!parsedData.success) {
+        if (!isUuid && !parsedData.success && !/^[a-z0-9-]+$/i.test(problemId)) {
           setProblemInfo(fallbackProblem);
           return;
         }
 
-        const res = await axios.get<ApiResponse>(`/api/problem/get-problem?problemId=${problemId}`);
-        setProblemInfo(res.data.problem || fallbackProblem);
+        const res = await axios.get<ApiResponse>(`/api/problem/get-problem?problemId=${encodeURIComponent(problemId)}`);
+        if (res.data.problem) {
+          setLiveGeneratedProblem(null);
+          setProblemInfo(res.data.problem);
+        } else {
+          setProblemInfo(fallbackProblem);
+        }
       } catch (error) {
         setProblemInfo(fallbackProblem);
       }

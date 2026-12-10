@@ -59,13 +59,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let mergedPreferences = preferences || {};
     try {
+      const { data: existingRow } = await supabase
+        .from("user_preferences")
+        .select("preferences")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (existingRow?.preferences && typeof existingRow.preferences === "object") {
+        mergedPreferences = { ...existingRow.preferences, ...(preferences || {}) };
+      }
+
       const { error } = await supabase
         .from("user_preferences")
         .upsert(
           {
             user_id: userId,
-            preferences: preferences || {},
+            preferences: mergedPreferences,
             updated_at: new Date().toISOString(),
           },
           { onConflict: "user_id" }
@@ -79,7 +90,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: true, message: "Preferences saved successfully", preferences },
+      { success: true, message: "Preferences saved successfully", preferences: mergedPreferences },
       { status: 200 }
     );
   } catch (err: any) {

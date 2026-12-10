@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import ImageEditorLightbox, { GalleryImageItem } from "./ImageEditorLightbox";
 
 export interface AiMediaCardProps {
   type: "image" | "video";
@@ -22,6 +23,8 @@ export interface AiMediaCardProps {
   aspectRatio?: "1:1" | "16:9" | "9:16" | "4:3";
   isGenerating?: boolean;
   className?: string;
+  galleryImages?: GalleryImageItem[];
+  onSubmitImageAction?: (instruction: string, targetSrc: string) => void;
 }
 
 export default function AiMediaCard({
@@ -33,6 +36,8 @@ export default function AiMediaCard({
   model = type === "image" ? "FLUX.1 Schnell" : "Pollinations Motion AI",
   aspectRatio = type === "image" ? "1:1" : "16:9",
   className = "",
+  galleryImages = [],
+  onSubmitImageAction,
 }: AiMediaCardProps) {
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const [hasError, setHasError] = useState<boolean>(false);
@@ -259,51 +264,55 @@ export default function AiMediaCard({
         </div>
       )}
 
-      {/* 6. Fullscreen Lightbox Modal (Click anywhere or press Esc to close) */}
-      <AnimatePresence>
-        {isLightboxOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-between p-4 select-none cursor-pointer"
-            onClick={() => setIsLightboxOpen(false)}
-          >
-            {/* Modal Header */}
-            <div
-              className="w-full flex items-center justify-between text-neutral-300 text-xs py-2 px-4 cursor-default"
-              onClick={(e) => e.stopPropagation()}
+      {/* 6. Interactive Image Editor Lightbox vs Video Lightbox */}
+      {type === "image" ? (
+        <ImageEditorLightbox
+          isOpen={isLightboxOpen}
+          onClose={() => setIsLightboxOpen(false)}
+          src={src}
+          prompt={prompt}
+          model={model}
+          galleryImages={galleryImages}
+          onSubmitAction={onSubmitImageAction}
+        />
+      ) : (
+        <AnimatePresence>
+          {isLightboxOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-between p-4 select-none cursor-pointer"
+              onClick={() => setIsLightboxOpen(false)}
             >
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-white font-medium uppercase">{model}</span>
+              {/* Modal Header */}
+              <div
+                className="w-full flex items-center justify-between text-neutral-300 text-xs py-2 px-4 cursor-default"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-white font-medium uppercase">{model}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleDownload}
+                    className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium flex items-center gap-1.5 cursor-pointer text-xs transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </button>
+                  <button
+                    onClick={() => setIsLightboxOpen(false)}
+                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+                    title="Close (Esc)"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleDownload}
-                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium flex items-center gap-1.5 cursor-pointer text-xs transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
-                </button>
-                <button
-                  onClick={() => setIsLightboxOpen(false)}
-                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
-                  title="Close (Esc)"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
 
-            {/* Modal Center Content (Clicking anywhere closes modal) */}
-            <div className="flex-1 w-full max-h-[85vh] flex items-center justify-center p-2">
-              {type === "image" ? (
-                <img
-                  src={src}
-                  alt={prompt}
-                  className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
-                />
-              ) : (
+              {/* Modal Center Content */}
+              <div className="flex-1 w-full max-h-[85vh] flex items-center justify-center p-2">
                 <video
                   src={src}
                   controls
@@ -313,16 +322,16 @@ export default function AiMediaCard({
                   onClick={(e) => e.stopPropagation()}
                   className="max-w-full max-h-full object-contain rounded-xl shadow-2xl cursor-default"
                 />
-              )}
-            </div>
+              </div>
 
-            {/* Modal Footer */}
-            <div className="text-neutral-500 text-[11px] font-mono py-2">
-              Click anywhere outside or press Esc to close
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              {/* Modal Footer */}
+              <div className="text-neutral-500 text-[11px] font-mono py-2">
+                Click anywhere outside or press Esc to close
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
     </div>
   );
 }

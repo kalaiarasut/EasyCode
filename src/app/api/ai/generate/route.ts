@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import { getToken } from "next-auth/jwt";
 import { supabase } from "@/lib/supabaseClient";
 import { getFallbackModelChain } from "@/utils/modelCatalog";
 import { buildProblemGenerationPrompt, normalizeProblemSuite } from "@/utils/problemGeneratorUtils";
@@ -73,6 +74,9 @@ async function resolveWorkingGeminiModel(
 
 export async function POST(req: NextRequest) {
     try {
+        const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET }).catch(() => null);
+        const tokenUserId = (token as any)?._id || (token as any)?.id || null;
+
         const body = await req.json();
         const {
             prompt,
@@ -85,8 +89,10 @@ export async function POST(req: NextRequest) {
             memories = [],
             singleOnly = false,
             targetAlgorithm = "",
-            onlineSearch = false
+            onlineSearch = false,
+            userId = null
         } = body;
+        const effectiveUserId = tokenUserId || userId || null;
 
         if (!prompt || typeof prompt !== "string") {
             return NextResponse.json({
@@ -878,31 +884,43 @@ export async function POST(req: NextRequest) {
             }, { status: 400 });
         }
 
-        const primaryProblem = normalizedProblems[0];
-
-        // Save generated problem(s) to Supabase
+        // Save generated problem(s) to Supabase and attach their created IDs
+        let enrichedProblems = normalizedProblems;
         try {
-            await supabase.from('problems').insert(
-                normalizedProblems.map((prob) => ({
-                    title: prob.title,
-                    level: prob.level,
-                    description: prob.description,
-                    examples: prob.examples,
-                    constraints: prob.constraints,
-                    test_cases: prob.testCases,
-                    code_templates: prob.starterCode,
-                    topics: prob.topics,
-                    companies: prob.companies || ["Google", "Meta", "Amazon", "Apple"]
-                }))
-            );
+            const { data: insertedRows } = await supabase
+                .from('problems')
+                .insert(
+                    normalizedProblems.map((prob) => ({
+                        title: prob.title,
+                        level: prob.level,
+                        description: prob.description,
+                        examples: prob.examples,
+                        constraints: prob.constraints,
+                        test_cases: prob.testCases,
+                        code_templates: prob.starterCode,
+                        topics: prob.topics,
+                        companies: prob.companies || ["Google", "Meta", "Amazon", "Apple"],
+                        created_by: effectiveUserId,
+                    }))
+                )
+                .select('id, title, created_at');
+
+            if (Array.isArray(insertedRows) && insertedRows.length > 0) {
+                enrichedProblems = normalizedProblems.map((prob, idx) => {
+                    const row = insertedRows[idx];
+                    return row?.id ? { ...prob, _id: row.id, id: row.id } : prob;
+                });
+            }
         } catch (dbErr) {
             console.warn("Supabase record persistence notice:", dbErr);
         }
 
+        const primaryProblem = enrichedProblems[0];
+
         return NextResponse.json({
             success: true,
             problem: primaryProblem,
-            problems: normalizedProblems,
+            problems: enrichedProblems,
             modelUsed: actualModelUsed,
             fallbackFrom: actualModelUsed !== model ? model : undefined,
         }, { status: 200 });
