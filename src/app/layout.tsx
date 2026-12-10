@@ -18,9 +18,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Qode — AI Coding & Algorithmic Engineering Platform",
+  title: "Qode",
   description: "Master Data Structures and Algorithms with Monaco Editor, real-time JudgeAPI execution across C, C++, Java, Python, JS, and 20+ frontier AI reasoning models.",
-  icons: "/qode-logo.png",
+  icons: {
+    icon: "/qode-logo.png",
+    shortcut: "/qode-logo.png",
+    apple: "/qode-logo.png",
+  },
 };
 
 export default function RootLayout({

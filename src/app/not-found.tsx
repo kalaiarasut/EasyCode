@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import MacropadNotFound from "@/components/MacropadNotFound";
 
 export const metadata: Metadata = {
-  title: "404 - Page Not Found",
+  title: "Qode",
   description: "It seems the page you're looking for doesn't exist. Let's get you back on track.",
 };
 
