@@ -334,6 +334,9 @@ export default function ProblemPageCodeEditor({
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
   const decorationsRef = useRef<string[]>([]);
+  const shimmerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sourceCodeRef = useRef<string>(sourceCode || "");
+  sourceCodeRef.current = sourceCode || "";
 
   // Agent Diff Highlights State (Like Antigravity / Cursor / Copilot)
   const [activeDiffMeta, setActiveDiffMeta] = useState<{
@@ -351,15 +354,36 @@ export default function ProblemPageCodeEditor({
   const [isAgentEditing, setIsAgentEditing] = useState<boolean>(false);
   const [agentActionVerb, setAgentActionVerb] = useState<string>("Synthesizing Code...");
 
+  // Reset transient agent shimmer / diff decorations when switching problems
+  useEffect(() => {
+    if (shimmerTimerRef.current) {
+      clearTimeout(shimmerTimerRef.current);
+      shimmerTimerRef.current = null;
+    }
+    setIsAgentEditing(false);
+    setActiveDiffMeta(null);
+    if (editorRef.current) {
+      decorationsRef.current = editorRef.current.deltaDecorations(decorationsRef.current, []);
+    }
+  }, [problemInfo?._id, problemInfo?.title]);
+
   // Listen to Agent status and code apply events to render oceanic shimmer & green added lines
   useEffect(() => {
     const handleAgentStatus = (e: any) => {
       const detail = e.detail;
       if (!detail) return;
       if (detail.isAgentMode && detail.isGenerating) {
+        if (shimmerTimerRef.current) {
+          clearTimeout(shimmerTimerRef.current);
+          shimmerTimerRef.current = null;
+        }
         setIsAgentEditing(true);
         setAgentActionVerb(detail.verb ? `${detail.verb} Code...` : "Agent Synthesizing Code...");
-      } else if (!detail.isGenerating && !activeDiffMeta) {
+      } else if (!detail.isGenerating) {
+        if (shimmerTimerRef.current) {
+          clearTimeout(shimmerTimerRef.current);
+          shimmerTimerRef.current = null;
+        }
         setIsAgentEditing(false);
       }
     };
@@ -368,22 +392,25 @@ export default function ProblemPageCodeEditor({
       const detail = e.detail;
       if (!detail) return;
       if (detail.isReviewModeAccept) {
-        // User already accepted in chat - do NOT pop up the secondary Keep/Revert prompt!
+        // User already accepted - do NOT pop up the secondary Keep/Revert prompt
         setActiveDiffMeta(null);
       } else {
         setActiveDiffMeta({
           additions: detail.additions || 0,
           deletions: detail.deletions || 0,
-          oldCode: typeof detail.oldCode === "string" ? detail.oldCode : (sourceCode || ""),
+          oldCode: typeof detail.oldCode === "string" ? detail.oldCode : sourceCodeRef.current,
         });
       }
 
-      // Trigger oceanic shimmer for 3.5s on direct apply
+      if (shimmerTimerRef.current) {
+        clearTimeout(shimmerTimerRef.current);
+      }
       setIsAgentEditing(true);
       setAgentActionVerb(detail.isReviewModeAccept ? "⚡ Code Applied" : "⚡ Agent Applied Changes");
-      setTimeout(() => {
+      shimmerTimerRef.current = setTimeout(() => {
         setIsAgentEditing(false);
-      }, 3500);
+        shimmerTimerRef.current = null;
+      }, detail.isReviewModeAccept ? 1400 : 2500);
 
       if (editorRef.current && monacoRef.current && Array.isArray(detail.addedLineIndices) && detail.addedLineIndices.length > 0) {
         const monaco = monacoRef.current;
@@ -402,10 +429,14 @@ export default function ProblemPageCodeEditor({
     window.addEventListener("easycode-agent-status-change" as any, handleAgentStatus);
     window.addEventListener("easycode-agent-diff-applied" as any, handleDiffApplied);
     return () => {
+      if (shimmerTimerRef.current) {
+        clearTimeout(shimmerTimerRef.current);
+        shimmerTimerRef.current = null;
+      }
       window.removeEventListener("easycode-agent-status-change" as any, handleAgentStatus);
       window.removeEventListener("easycode-agent-diff-applied" as any, handleDiffApplied);
     };
-  }, [sourceCode, activeDiffMeta]);
+  }, []);
 
   const handleDismissDiff = () => {
     if (editorRef.current) {
@@ -595,12 +626,17 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
       setSourceCode(previousCode);
       toast.error(err?.message || "Error generating starter code");
     } finally {
+      setIsGeneratingStarterCode(false);
+      if (shimmerTimerRef.current) {
+        clearTimeout(shimmerTimerRef.current);
+        shimmerTimerRef.current = null;
+      }
+      setIsAgentEditing(false);
       window.dispatchEvent(
         new CustomEvent("easycode-agent-status-change", {
           detail: { isAgentMode: false, isGenerating: false },
         })
       );
-      setIsGeneratingStarterCode(false);
     }
   };
 
@@ -1065,17 +1101,22 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
                 : ""
             }`}
           >
-            {/* Oceanic Wave Shimmer Overlay (Bottom-Left to Top-Right fluid wave) */}
+            {/* Oceanic Wave Shimmer Overlay (direct motion.div child so AnimatePresence unmounts cleanly) */}
             <AnimatePresence>
               {isAgentEditing && (
-                <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden">
+                <motion.div
+                  key="agent-shimmer-overlay"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="absolute inset-0 pointer-events-none z-30 overflow-hidden"
+                >
                   <motion.div
-                    initial={{ opacity: 0 }}
                     animate={{
                       opacity: [0.35, 0.75, 0.45, 0.85, 0.35],
                       backgroundPosition: ["0% 100%", "100% 0%"],
                     }}
-                    exit={{ opacity: 0 }}
                     transition={{
                       duration: 4.5,
                       repeat: Infinity,
@@ -1090,20 +1131,15 @@ Return ONLY the clean starter code class/function definition enclosed in a singl
                   />
 
                   {/* Floating Agent Status Badge in Monaco Header */}
-                  <motion.div
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    className="absolute top-2 right-4 z-40 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/90 dark:bg-emerald-900/90 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono shadow-xl backdrop-blur-xs select-none"
-                  >
+                  <div className="absolute top-2 right-4 z-40 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/90 dark:bg-emerald-900/90 border border-emerald-500/40 text-emerald-300 text-[11px] font-mono shadow-xl backdrop-blur-xs select-none">
                     <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                     </span>
                     <Sparkles className="w-3 h-3 text-emerald-400 animate-spin" style={{ animationDuration: '3s' }} />
                     <span className="font-semibold">{agentActionVerb}</span>
-                  </motion.div>
-                </div>
+                  </div>
+                </motion.div>
               )}
             </AnimatePresence>
 
